@@ -11,13 +11,15 @@ import { ROW_INSET_STYLE } from '@/components/ui/layout';
 export function EntryList({
   draftsOnly = false,
   projectId,
+  companyId,
 }: {
   draftsOnly?: boolean;
   projectId?: Id<'projects'>;
+  companyId?: Id<'companies'>;
 }) {
   const { results, status, loadMore } = usePaginatedQuery(
     api.entries.list,
-    { draftsOnly, projectId },
+    { draftsOnly, projectId, companyId },
     { initialNumItems: 5 },
   );
   return (

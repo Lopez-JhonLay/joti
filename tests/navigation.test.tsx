@@ -136,9 +136,9 @@ it('navigates the preview tabs, opens and closes Add Entry, then revokes access'
     );
   }
 
-  await fireEvent.press(
-    screen.getAllByRole('button', { name: 'Add Entry' })[0],
-  );
+  // Preview Home has no company, so its only creation action is Add Company.
+  expect(screen.queryByRole('button', { name: 'Add Entry' })).toBeNull();
+  await testRouter.push('/add-entry');
   expect(screen).toHavePathname('/add-entry');
   await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
   expect(screen).toHavePathname('/');

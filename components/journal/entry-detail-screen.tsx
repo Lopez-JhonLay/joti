@@ -1,3 +1,4 @@
+import { Evidence } from './evidence';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useQuery } from 'convex/react';
@@ -81,6 +82,7 @@ function PrivateDetail({
           <Typography>{value || 'Not recorded'}</Typography>
         </View>
       ))}
+      <Evidence entryId={entryId} editable />
       <Button
         title={entry.status === 'draft' ? 'Resume draft' : 'Edit entry'}
         icon="pencil"

@@ -14,6 +14,10 @@ import { EntryEditorScreen } from '@/components/journal/entry-editor-screen';
 import { EntriesScreen } from '@/components/journal/entries-screen';
 import type { Doc, Id } from '@/convex/_generated/dataModel';
 
+jest.mock('@convex-dev/auth/react', () => ({
+  useAuthToken: () => 'test-token',
+}));
+
 const entryId = 'entry' as Id<'entries'>;
 const companyId = 'company' as Id<'companies'>;
 const projectId = 'project' as Id<'projects'>;
@@ -125,7 +129,11 @@ beforeEach(() => {
   jest
     .mocked(useQuery)
     .mockImplementation((...args) =>
-      args[1] === 'skip' ? undefined : mockDetail,
+      args[1] === 'skip'
+        ? undefined
+        : getFunctionName(args[0]) === 'attachments:list'
+          ? []
+          : mockDetail,
     );
   jest.mocked(useMutation).mockImplementation((ref) => {
     const mutation =

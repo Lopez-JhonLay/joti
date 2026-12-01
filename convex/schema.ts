@@ -31,6 +31,8 @@ export default defineSchema({
     .index('by_company_general', ['companyId', 'isGeneral']),
   entries: defineTable({
     ...entryFields,
+    searchText: v.optional(v.string()),
+    countedCompleted: v.optional(v.boolean()),
     userId: v.id('users'),
     revision: v.number(),
     creationKey: v.optional(v.string()),
@@ -44,6 +46,13 @@ export default defineSchema({
     .index('by_project', ['projectId'])
     .index('by_user_creation_key', ['userId', 'creationKey'])
     .index('by_user_deleted_date', ['userId', 'deletedAt', 'date'])
+    .index('by_user_deleted_updated', ['userId', 'deletedAt', 'updatedAt'])
+    .index('by_user_deleted_status_date', [
+      'userId',
+      'deletedAt',
+      'status',
+      'date',
+    ])
     .index('by_user_deleted_status_updated', [
       'userId',
       'deletedAt',
@@ -61,5 +70,26 @@ export default defineSchema({
       'projectId',
       'deletedAt',
       'date',
-    ]),
+    ])
+    .searchIndex('search_content', {
+      searchField: 'searchText',
+      filterFields: ['userId', 'deletedAt', 'companyId', 'projectId', 'status'],
+    }),
+  journalCounts: defineTable({
+    userId: v.id('users'),
+    completed: v.number(),
+  }).index('by_user', ['userId']),
+  attachments: defineTable({
+    userId: v.id('users'),
+    entryId: v.id('entries'),
+    storageId: v.id('_storage'),
+    fileName: v.string(),
+    mimeType: v.string(),
+    fileSize: v.number(),
+    uploadKey: v.string(),
+    createdAt: v.number(),
+  })
+    .index('by_entry', ['entryId'])
+    .index('by_storage', ['storageId'])
+    .index('by_user_key', ['userId', 'uploadKey']),
 });

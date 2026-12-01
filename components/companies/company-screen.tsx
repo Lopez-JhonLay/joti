@@ -1,3 +1,4 @@
+import { EntryList } from '@/components/journal/entry-list';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
@@ -342,6 +343,8 @@ function CompanyDetails({ company }: { company: Doc<'companies'> }) {
       {error && <Feedback error message={error} />}
       {deleting && <Feedback message="Deleting company…" />}
       <CompanyProjects companyId={company._id} />
+      <Typography variant="title">Entries</Typography>
+      <EntryList companyId={company._id} />
     </ScreenFrame>
   );
 }

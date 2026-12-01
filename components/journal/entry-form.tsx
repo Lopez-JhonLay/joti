@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useCallback, useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -21,6 +22,8 @@ import {
 } from './entry-organization-selector';
 
 type Props = {
+  evidence?: ReactNode;
+  evidencePending?: boolean;
   initialValues?: EntryFormValues;
   initialOrganization?: EntryOrganization;
   existing?: boolean;
@@ -43,6 +46,8 @@ const textFields = {
 } as const;
 type TextField = keyof typeof textFields;
 export function EntryForm({
+  evidence,
+  evidencePending,
   initialValues,
   initialOrganization,
   existing,
@@ -160,7 +165,7 @@ export function EntryForm({
             accessibilityLabel={`${index + 1}. ${label}`}
             accessibilityState={{ selected: step === index }}
             className="min-h-touch flex-1 justify-center"
-            disabled={busy}
+            disabled={busy || evidencePending}
             onPress={() => setStep(index)}
           >
             <View
@@ -276,11 +281,12 @@ export function EntryForm({
         {step === 2 && (
           <>
             {textField('notesAndPraise')}
-            <Typography variant="label">Attach images</Typography>
-            <Typography variant="caption">
-              Images cannot be attached yet. Avoid including confidential
-              company information.
-            </Typography>
+            {evidence ?? (
+              <Typography variant="caption">
+                Choose a company and project to save your draft before attaching
+                images.
+              </Typography>
+            )}
             <Typography variant="title">Review</Typography>
             <Typography>Date: {values.date || 'Not set'}</Typography>
             <Typography>Task: {values.task || 'Untitled draft'}</Typography>
@@ -306,7 +312,7 @@ export function EntryForm({
               title="Previous"
               className="flex-1"
               variant="secondary"
-              disabled={busy}
+              disabled={busy || evidencePending}
               onPress={() => setStep(step - 1)}
             />
           )}
@@ -315,7 +321,7 @@ export function EntryForm({
               title="Discard"
               variant="danger-soft"
               className="flex-1"
-              disabled={busy}
+              disabled={busy || evidencePending}
               onPress={onDiscard}
             />
           )}
@@ -323,14 +329,14 @@ export function EntryForm({
             <Button
               title="Next"
               className="flex-1"
-              disabled={busy}
+              disabled={busy || evidencePending}
               onPress={() => setStep(step + 1)}
             />
           ) : (
             <Button
               title={completed ? 'Done' : 'Complete'}
               className="flex-1"
-              disabled={busy}
+              disabled={busy || evidencePending}
               onPress={finish}
             />
           )}

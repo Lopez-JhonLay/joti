@@ -7,6 +7,9 @@ import schema from '../convex/schema';
 import * as companies from '../convex/companies';
 import * as projects from '../convex/projects';
 import * as entries from '../convex/entries';
+import * as attachments from '../convex/attachments';
+import * as history from '../convex/history';
+import * as http from '../convex/http';
 import * as generalProjects from '../convex/lib/general_projects';
 import type { Id } from '../convex/_generated/dataModel';
 
@@ -39,7 +42,7 @@ const app = defineTestApp({
         }),
     },
   },
-}).defineModules({ companies, projects, entries });
+}).defineModules({ companies, projects, entries, attachments, history, http });
 
 async function setup() {
   const t = app.createTest();
@@ -500,4 +503,65 @@ test('failed provisioning rolls back both company and General writes', async () 
     failure.mockRestore();
   }
   expect(await snapshot()).toEqual(before);
+});
+
+test('evidence HTTP access checks the real session and rejects a revoked session immediately', async () => {
+  const { t, owner, stranger, userId, sessionId, companyId, projectId } =
+    await setup();
+  const entryId = await t.run((ctx) =>
+    ctx.db.insert('entries', {
+      userId,
+      companyId,
+      projectId,
+      status: 'draft',
+      revision: 1,
+      impactCategories: [],
+      impactStatus: 'pending',
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }),
+  );
+  const storageId = await t.run((ctx) =>
+    ctx.storage.store(
+      new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], {
+        type: 'image/png',
+      }),
+    ),
+  );
+  const attachmentId = await owner.mutation(
+    app.internal.attachments.finishUpload,
+    {
+      userId,
+      entryId,
+      storageId,
+      fileName: 'private.png',
+      mimeType: 'image/png',
+      fileSize: 8,
+      uploadKey: 'runtime-evidence-key-0001',
+    },
+  );
+  expect((await owner.fetch(`/evidence/image?id=${attachmentId}`)).status).toBe(
+    200,
+  );
+  expect(
+    (await stranger.fetch(`/evidence/image?id=${attachmentId}`)).status,
+  ).toBe(404);
+  await t.mutation(auth.fixture.revokeSession, { sessionId });
+  expect((await owner.fetch(`/evidence/image?id=${attachmentId}`)).status).toBe(
+    404,
+  );
+  await expect(
+    owner.query(app.api.attachments.list, { entryId }),
+  ).rejects.toThrow('UNAUTHENTICATED');
+  await expect(
+    owner.mutation(app.internal.attachments.finishUpload, {
+      userId,
+      entryId,
+      storageId,
+      fileName: 'private.png',
+      mimeType: 'image/png',
+      fileSize: 8,
+      uploadKey: 'runtime-revoked-upload-0001',
+    }),
+  ).rejects.toThrow('UNAUTHENTICATED');
 });

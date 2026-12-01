@@ -15,6 +15,7 @@ import { ScreenFrame } from '@/components/ui/screen-frame';
 import { ChoiceSheet } from '@/components/ui/choice-sheet';
 import { Typography } from '@/components/ui/typography';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { Evidence } from './evidence';
 import { EntryForm } from './entry-form';
 import type { EntryOrganization } from './entry-organization-selector';
 
@@ -35,6 +36,7 @@ function Editor({
     initial,
   );
   const [busy, setBusy] = useState(false);
+  const [evidenceBusy, setEvidenceBusy] = useState(false);
   const actionLock = useRef(false);
   const [discarding, setDiscarding] = useState(false);
   const [allowLeave, setAllowLeave] = useState(false);
@@ -48,7 +50,7 @@ function Editor({
     !allowLeave &&
       !exitEntry &&
       !state.finished &&
-      (queue.dirty || state.phase === 'saving' || busy),
+      (evidenceBusy || queue.dirty || state.phase === 'saving' || busy),
     ({ repeat }) => {
       Alert.alert(
         'Leave with unsaved changes?',
@@ -192,11 +194,22 @@ function Editor({
         </View>
       )}
       <EntryForm
+        evidence={
+          state.entry ? (
+            <Evidence
+              entryId={state.entry._id}
+              editable
+              disabled={busy}
+              onBusyChange={setEvidenceBusy}
+            />
+          ) : undefined
+        }
         initialValues={initial ?? undefined}
         initialOrganization={initial ?? undefined}
         existing={!!initial}
         completed={initial?.status === 'completed'}
         busy={busy}
+        evidencePending={evidenceBusy}
         onChange={updateValues}
         onOrganizationChange={setOrganization}
         onComplete={(next) => {

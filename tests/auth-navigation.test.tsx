@@ -18,6 +18,18 @@ import CompaniesScreen from '@/app/(protected)/(tabs)/companies';
 import SettingsScreen from '@/app/(protected)/(tabs)/settings';
 import AddEntryScreen from '@/app/(protected)/add-entry';
 import type { useAuthSession } from '@/lib/auth-session';
+import { useQuery } from 'convex/react';
+import { getFunctionName } from 'convex/server';
+
+jest.mock('convex/react', () => ({
+  ...jest.requireActual('convex/react'),
+  useQuery: jest.fn(),
+  usePaginatedQuery: () => ({
+    results: [],
+    status: 'Exhausted',
+    loadMore: jest.fn(),
+  }),
+}));
 
 const mockListeners = new Set<() => void>();
 // Route-guard tests do not connect to the organization data layer.
@@ -74,7 +86,42 @@ const routes = {
 beforeEach(() => {
   mockAuth = { ...initialAuth };
   jest.clearAllMocks();
+  jest.mocked(useQuery).mockImplementation((...args) =>
+    getFunctionName(args[0]) === 'history:dashboard'
+      ? {
+          hasCompany: true,
+          total: 0,
+          draft: null,
+          moreDrafts: false,
+          recent: [],
+          context: null,
+        }
+      : undefined,
+  );
 });
+
+test.each([
+  ['/', 'Home'],
+  ['/history', 'History'],
+])(
+  '%s renders one screen title and Add Entry action inside the real tab navigator',
+  async (path, title) => {
+    updateAuth({ isAuthenticated: true });
+    await renderRouter(routes, { initialUrl: path });
+    expect(screen.getAllByRole('button', { name: 'Add Entry' })).toHaveLength(
+      1,
+    );
+    // One screen title plus the bottom tab label; no extra navigator title.
+    expect(screen.getAllByText(title, { exact: true })).toHaveLength(2);
+    await fireEvent.press(screen.getByRole('button', { name: 'Add Entry' }));
+    expect(screen).toHavePathname('/add-entry');
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(screen).toHavePathname(path);
+    expect(screen.getAllByRole('button', { name: 'Add Entry' })).toHaveLength(
+      1,
+    );
+  },
+);
 
 test('session restoration shows loading before allowing a protected deep link', async () => {
   updateAuth({ isLoading: true });

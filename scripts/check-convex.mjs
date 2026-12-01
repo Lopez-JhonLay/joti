@@ -42,6 +42,29 @@ try {
     (error) =>
       error instanceof ConvexError && error.data?.code === 'UNAUTHENTICATED',
   );
+  for (const [endpoint, args] of [
+    [api.history.list, { paginationOpts: { numItems: 1, cursor: null } }],
+    [api.history.dashboard, {}],
+  ]) {
+    await assert.rejects(
+      client.query(endpoint, args),
+      (error) =>
+        error instanceof ConvexError && error.data?.code === 'UNAUTHENTICATED',
+    );
+  }
+  const siteUrl = process.env.EXPO_PUBLIC_CONVEX_SITE_URL;
+  assert.equal(
+    (await fetch(`${siteUrl}/evidence/image?id=invalid`)).status,
+    404,
+  );
+  assert.equal(
+    (
+      await fetch(`${siteUrl}/evidence/upload?entryId=invalid`, {
+        method: 'POST',
+      })
+    ).status,
+    400,
+  );
   // An invalid name makes this probe non-writing even if authorization regresses.
   await assert.rejects(
     client.mutation(api.companies.create, { name: '' }),
@@ -49,7 +72,7 @@ try {
       error instanceof ConvexError && error.data?.code === 'UNAUTHENTICATED',
   );
   console.log(
-    'PASS: live app client connected; anonymous session is signed out; protected user/company/entry reads and company creation denied.',
+    'PASS: live app client connected; anonymous session is signed out; protected user/company/entry/history/dashboard reads, evidence delivery/upload, and company creation denied.',
   );
 } finally {
   clearTimeout(timeout);

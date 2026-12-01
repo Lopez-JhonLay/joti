@@ -103,6 +103,18 @@ Protected detail/edit and Entries/Drafts routes provide restoration and manageme
 
 The earlier task 3.1 section describes the initial model-only milestone; its deferred endpoint/content/revision enforcement is now implemented by task 3.2 above. Existing task 3.1 ownership/dependency helpers remain authoritative for all entry writers.
 
+### Dashboard, history, and private evidence (Phase 4)
+
+`history:dashboard` uses bounded indexed reads and `journalCounts`. Completion counting is transactional and idempotent via `countedCompleted`; future Phase 5 completed-entry deletion/restoration must update counts. `history:list` uses owner/date, company/date or project/date indexes and combined task/description `searchText`. Search uses relevance order; browsing uses descending work date. Organization, calendar range, category membership and status combine before pagination. Parent ownership is checked before returning names.
+
+After deploying Phase 4, run `npx convex run history:backfill` for existing entries. It updates search/count metadata idempotently in scheduled pages of 100 and reports only counts/completion. It completed for eight development entries on 2026-11-26 without changing journal content, revisions or timestamps.
+
+`POST /evidence/upload` requires bearer authentication, entry ID/filename query parameters, an `X-Upload-Key` retry key and raw JPEG/PNG/WebP bytes. It validates ownership before streaming at most 5 MB, verifies MIME/signature, stores bytes, then checks session/relationships again inside an internal association mutation. Retries associate once and delete duplicate bytes; failed finalization removes its new file.
+
+`GET /evidence/image?id=<attachmentId>` checks live session and attachment/entry/company/project ownership before streaming `storage.get` bytes with `private, no-store` and `nosniff`. Public metadata omits storage IDs/upload keys; no direct URLs are generated. Removal deletes metadata/bytes transactionally. Daily internal cleanup pages over storage, removing unlinked files older than 24 hours and preserving linked files including Trash. This sweep assumes all app storage belongs to evidence; future storage features must extend reference checks. Phase 5 owns permanent entry/attachment expiry cleanup.
+
+Backend HTTP tests and real auth-component revocation tests cover these contracts. `npm run convex:check` verifies live anonymous denial without creating records. Implementation follows [Convex private file delivery](https://docs.convex.dev/file-storage/serve-files) and [Expo ImagePicker](https://docs.expo.dev/versions/latest/sdk/imagepicker/). Reinstall the physical-phone development build for the picker dependency; camera/microphone permissions are disabled. Device acceptance remains pending in `docs/TASKS.md`.
+
 ## Secrets and remaining authentication work
 
 Project-detail entry browsing (2026-11-26): `entries:list` also accepts optional `projectId`. It authorizes the project and its parent company, then queries `by_user_project_deleted_date` with the live owner and `deletedAt: undefined`. Draft filtering occurs before pagination. General / Adhoc and archived named projects use the same path; all-project listings retain their existing behavior. Both the journal destination and project details share EntryList. This adds no schema migration or native dependency.

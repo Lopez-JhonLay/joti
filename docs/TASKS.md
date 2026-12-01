@@ -30,15 +30,15 @@ This document tracks the development of **Joti**, a private work journal for doc
 | 1. Project Foundation      | Complete    |
 | 2. Companies & Projects    | Complete    |
 | 3. Core Journal & Autosave | Complete    |
-| 4. History & Attachments   | Not Started |
+| 4. History & Attachments   | Complete    |
 | 5. Data Management         | Not Started |
 | 6. Testing & Release       | Not Started |
 
-**Current Phase:** Phase 3 complete (implementation and automated verification; Phase 3 phone acceptance pending)
+**Current Phase:** Phase 4 complete (implementation and automated verification; Phase 3 and 4 phone acceptance pending)
 
-**Current Task:** 3.6 Testing complete; next: 4.1 Dashboard (not started)
+**Current Task:** 4.4 Testing complete; next: Phase 5 (not started)
 
-**Overall Status:** In Progress; Phases 1–3 implementation complete; Phase 4 not started
+**Overall Status:** In Progress; Phases 1 through 4 implementation complete; phone acceptance remains separate
 
 Update progress as development continues.
 
@@ -323,61 +323,63 @@ Implementation and automated acceptance are complete. Physical-phone acceptance 
 
 ### 4.1 Dashboard
 
-- [ ] Display recent entries.
-- [ ] Display total completed entries.
-- [ ] Display unfinished drafts.
-- [ ] Show current or recently used company/project.
-- [ ] Add Create Entry quick action.
-- [ ] Implement empty and loading states.
+- [x] Display recent entries.
+- [x] Display total completed entries.
+- [x] Display unfinished drafts.
+- [x] Show current or recently used company/project.
+- [x] Add Create Entry quick action.
+- [x] Implement empty and loading states.
 
 Avoid advanced analytics.
 
 ### 4.2 Work History
 
-- [ ] Build chronological timeline.
-- [ ] Implement paginated entry queries.
-- [ ] Add company-based browsing.
-- [ ] Add project-based browsing.
-- [ ] Implement task title and description search.
-- [ ] Implement company filter.
-- [ ] Implement project filter.
-- [ ] Implement date-range filter.
-- [ ] Implement impact category filter.
-- [ ] Implement entry status filter.
-- [ ] Support combined filters.
-- [ ] Verify index and search performance.
+- [x] Build chronological timeline.
+- [x] Implement paginated entry queries.
+- [x] Add company-based browsing.
+- [x] Add project-based browsing.
+- [x] Implement task title and description search.
+- [x] Implement company filter.
+- [x] Implement project filter.
+- [x] Implement date-range filter.
+- [x] Implement impact category filter.
+- [x] Implement entry status filter.
+- [x] Support combined filters.
+- [x] Verify index and search performance.
 
 ### 4.3 Image Attachments
 
-- [ ] Define attachment data model.
-- [ ] Implement authorized upload workflow.
-- [ ] Support image selection from device.
-- [ ] Validate supported image formats.
-- [ ] Enforce 5 MB maximum per image.
-- [ ] Associate uploads with owned entries.
-- [ ] Implement private image retrieval.
-- [ ] Implement attachment preview.
-- [ ] Allow attachment removal.
-- [ ] Display company-data privacy reminder.
-- [ ] Handle failed and canceled uploads.
-- [ ] Implement orphan upload cleanup.
+- [x] Define attachment data model.
+- [x] Implement authorized upload workflow.
+- [x] Support image selection from device.
+- [x] Validate supported image formats.
+- [x] Enforce 5 MB maximum per image.
+- [x] Associate uploads with owned entries.
+- [x] Implement private image retrieval.
+- [x] Implement attachment preview.
+- [x] Allow attachment removal.
+- [x] Display company-data privacy reminder.
+- [x] Handle failed and canceled uploads.
+- [x] Implement orphan upload cleanup.
 
 ### 4.4 Testing
 
-- [ ] Test timeline pagination.
-- [ ] Test search and filter combinations.
-- [ ] Test attachment size/type restrictions.
-- [ ] Test private attachment authorization.
-- [ ] Test orphan cleanup.
-- [ ] Test dashboard accuracy.
+- [x] Test timeline pagination.
+- [x] Test search and filter combinations.
+- [x] Test attachment size/type restrictions.
+- [x] Test private attachment authorization.
+- [x] Test orphan cleanup.
+- [x] Test dashboard accuracy.
 
 **Phase 4 Completion Criteria**
 
-- [ ] Users can locate previous accomplishments.
-- [ ] Search and filters work correctly.
-- [ ] Dashboard shows accurate information.
-- [ ] Images can be uploaded and viewed securely.
-- [ ] Unauthorized users cannot access private attachments.
+- [x] Users can locate previous accomplishments.
+- [x] Search and filters work correctly.
+- [x] Dashboard shows accurate information.
+- [x] Images can be uploaded and viewed securely.
+- [x] Unauthorized users cannot access private attachments.
+
+Implementation and automated acceptance are complete; physical-phone acceptance is pending. Ordinary history is chronological; search uses disclosed relevance order. Pages load five entries initially, then three. A 300-entry fixture passes within a 40-document read budget for indexed search, combined organization/date/category/status filters and dashboard reads; this is a regression guard, not a production load benchmark.
 
 **Deliverable:** Searchable journal with supporting evidence.
 
@@ -542,7 +544,7 @@ Track unresolved issues here.
 | —          | Expo Android + Convex Auth Google OAuth compatibility | Pending  | Validate in Phase 1                                                                          |
 | 2026-11-24 | UI tokens and responsive behavior                     | Accepted | Website reference adapted; automated checks pass; user approved current Expo Go phone review |
 | —          | Inactivity timeout duration                           | Pending  | Define before Phase 5                                                                        |
-| —          | Authorized private attachment delivery                | Pending  | Design before Phase 4                                                                        |
+| 2026-11-26 | Authorized private attachment delivery                | Complete | Live-session HTTP delivery; no public storage URLs or client storage IDs                     |
 
 Add new blockers only when they affect implementation.
 
@@ -551,6 +553,28 @@ Add new blockers only when they affect implementation.
 ## 4. Progress Log
 
 Update after completing meaningful tasks or milestones.
+
+### 2026-12-01: Home/History duplicate headers and actions
+
+**Cause and fix:** Phase 4 added ScreenFrame title/action rows to Home and History, while the tab navigator retained its older header and Add Entry action. Disabled the navigator header on these two tabs and removed the obsolete navigator-level action. Each screen now owns its single compact title/action row, matching main-screens-sheet-v5; empty Home retains Add Company as its only creation action. Shared themes/tokens are unchanged.
+
+**Verification:** Added full-router regression coverage for one Home/History title row and Add Entry action, including opening an entry and returning. Updated the preview navigation test to follow first-use action rules. All 34 tests across the navigation, authenticated navigation and Home/History/evidence UI suites passed. Frontend/backend TypeScript and ESLint passed; formatting and Git whitespace checks passed. No device visual acceptance is claimed.
+
+**Phone check pending:** Reload the installed development app and inspect Home/History title/action rows, top safe-area spacing, tabs, and entry return in both themes. This JavaScript-only fix requires no USB connection or native rebuild. No emulator, Android app or preview server was launched by the agent.
+
+### 2026-11-26: Phase 4 implementation
+
+**4.1 Dashboard: complete.** Replaced placeholder cards with compact Home: one resume-draft row with Rest pose, up to three recent completed entries, View all/drafts navigation, completed total and latest company/project context. Empty Home uses Organize and Add Company. Loading/retry states are explicit. Counts update transactionally once per entry, avoiding full-journal reads.
+
+**4.2 Work History: complete.** Added date-grouped owner-scoped pagination (five initially, three more), debounced task/description full-text search, company/project filters including archived projects and General / Adhoc, calendar ranges, impact membership, status, combined filters, apply/clear/cancel and no-results states. Native search relevance order is disclosed. Company details now browse entries alongside project browsing. Filters run before pagination with indexed organization/date/search queries. Reviewed main, first-use, entry-flow, data-tools and loading/error sheets. Themes/tokens remain unchanged.
+
+**4.3 Image Attachments: complete.** Added device selection, confidentiality confirmation, JPEG/PNG/WebP validation, streamed 5 MB cap and signatures, authorized upload/association, stable retry keys, cancellation, private thumbnail/preview and confirmed removal. Typing/text autosave stays independent; pending images block completion/step changes and trigger the leave warning. Delivery and upload finalization check live sessions and ownership. Public metadata excludes storage IDs/upload keys; no public URLs are generated; image responses disable caching. Daily paginated cleanup removes unlinked files older than 24 hours and preserves linked evidence including Trash. Phase 5 owns restoration and permanent entry/attachment expiry cleanup.
+
+**4.4 Testing: complete.** Added backend/HTTP/UI coverage for pagination, combined search/filters, dashboard accuracy and idempotent backfill, anonymous/cross-user denial, MIME/signature/size limits, private HTTP bytes, upload retry/deduplication/cancellation, removal, orphan cleanup, indexed read budgets, and real auth-component session revocation. Verification: `npm run check`, all 287 tests in 30 suites, the Android production bundle export, and live connectivity/anonymous-authorization checks passed. Git whitespace checks passed, and shared palette/theme/token files have no diff. Test records remain in-memory; no live test journal/evidence was created.
+
+**Development deployment:** Deployed schema/indexes, APIs and daily cleanup. The idempotent internal history backfill processed all eight existing development entries, adding search/count metadata while preserving journal content, revisions and timestamps. Live anonymous dashboard/history/evidence probes passed.
+
+**Physical-phone acceptance pending:** Rebuild/install for the new native picker dependency with `npm run build:android -- --device`; later sessions use `npm run start:dev`. Check light/dark, enlarged text, compact Home/History, draft/detail navigation, filter apply/cancel/calendars, archived history, keyboard/autosave while uploading, Android picker cancellation, real type/5 MB limits, interruption/retry, private preview/removal, and sign-out/session-expiry privacy. Native compilation, image-header handling, picker behavior and visual fidelity remain device-unverified. Expo Go supports unauthenticated design preview only (`npm run start:go`, scan on the same Wi-Fi); Google sign-in/private records require the physical-phone development build. No emulator, Android app or manual preview server was launched.
 
 ### 2026-11-26 — Phase 3 commit checkpoint
 

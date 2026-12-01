@@ -8,7 +8,12 @@ import type { MutationCtx } from './_generated/server';
 import type { Doc, Id } from './_generated/dataModel';
 import schema from './schema';
 import { requireUserId } from './lib/auth';
-import { requireCompanyProject, requireOwnedProject } from './lib/organization';
+import { countCompleted } from './lib/journal_counts';
+import {
+  requireCompanyProject,
+  requireOwnedCompany,
+  requireOwnedProject,
+} from './lib/organization';
 import {
   INITIAL_ENTRY_REVISION,
   nextEntryRevision,
@@ -83,10 +88,34 @@ export const list = query({
     paginationOpts: paginationOptsValidator,
     draftsOnly: v.optional(v.boolean()),
     projectId: v.optional(v.id('projects')),
+    companyId: v.optional(v.id('companies')),
   },
   returns: paginationResultValidator(schema.doc('entries')),
-  handler: async (ctx, { paginationOpts, draftsOnly, projectId }) => {
+  handler: async (
+    ctx,
+    { paginationOpts, draftsOnly, projectId, companyId },
+  ) => {
     const userId = await requireUserId(ctx);
+    if (companyId && projectId)
+      await requireCompanyProject(ctx, companyId, projectId);
+    if (companyId && !projectId) {
+      await requireOwnedCompany(ctx, companyId);
+      const entries = ctx.db
+        .query('entries')
+        .withIndex('by_user_company_deleted_date', (q) =>
+          q
+            .eq('userId', userId)
+            .eq('companyId', companyId)
+            .eq('deletedAt', undefined),
+        );
+      return (
+        draftsOnly
+          ? entries.filter((q) => q.eq(q.field('status'), 'draft'))
+          : entries
+      )
+        .order('desc')
+        .paginate(paginationOpts);
+    }
     if (projectId) {
       await requireOwnedProject(ctx, projectId);
       const entries = ctx.db
@@ -157,6 +186,7 @@ export const create = mutation({
     const now = Date.now();
     const id = await ctx.db.insert('entries', {
       ...values,
+      searchText: `${values.task ?? ''} ${values.whatIDid ?? ''}`,
       companyId,
       projectId,
       userId,
@@ -229,6 +259,7 @@ async function writeEntry(
   if (same) return entry;
   await ctx.db.patch('entries', entryId, {
     ...values,
+    searchText: `${values.task ?? ''} ${values.whatIDid ?? ''}`,
     companyId,
     projectId,
     status,
@@ -236,6 +267,7 @@ async function writeEntry(
     lastWriteId: writeId,
     updatedAt: Date.now(),
   });
+  await countCompleted(ctx, (await ctx.db.get('entries', entryId))!);
   return (await ctx.db.get('entries', entryId))!;
 }
 export const update = mutation({

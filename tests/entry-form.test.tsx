@@ -44,7 +44,7 @@ test('preserves values across all three steps and submits completion only explic
   await fireEvent.press(screen.getByText('Next'));
   expect(
     screen.getByText(
-      'Images cannot be attached yet. Avoid including confidential company information.',
+      'Choose a company and project to save your draft before attaching images.',
     ),
   ).toBeTruthy();
   await fireEvent.changeText(

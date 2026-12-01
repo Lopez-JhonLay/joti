@@ -1,6 +1,5 @@
 import { Tabs } from 'expo-router/js-tabs';
 
-import { AddEntryButton } from '@/components/ui/add-entry-button';
 import { fonts, layout } from '@/constants/design-tokens';
 import { useTheme, useNavigationStyles } from '@/lib/theme';
 import type { AnimatedIconName } from '@/components/ui/animated-icon';
@@ -28,10 +27,6 @@ export default function TabsLayout() {
       tabBar={(props) => <PillTabBar {...props} />}
       screenOptions={({ route }) => ({
         ...navigationStyles,
-        headerRight:
-          route.name === 'index' || route.name === 'history'
-            ? () => <AddEntryButton />
-            : undefined,
         tabBarIcon: ({ color, size }) => (
           <PillTabIcon
             routeName={route.name}
@@ -67,8 +62,14 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: colors.background },
       })}
     >
-      <Tabs.Screen name="index" options={{ title: 'Home' }} />
-      <Tabs.Screen name="history" options={{ title: 'History' }} />
+      <Tabs.Screen
+        name="index"
+        options={{ title: 'Home', headerShown: false }}
+      />
+      <Tabs.Screen
+        name="history"
+        options={{ title: 'History', headerShown: false }}
+      />
       <Tabs.Screen
         name="companies"
         options={{ title: 'Companies', headerShown: false }}

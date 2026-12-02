@@ -13,6 +13,8 @@ export function requestErrorMessage(error: unknown) {
         'HAS_RELATED_RECORDS',
         'NOT_FOUND',
         'UNAUTHENTICATED',
+        'CONFLICT',
+        'EXPIRED',
       ].includes(String(data.code)) &&
       typeof data.message === 'string'
     ) {

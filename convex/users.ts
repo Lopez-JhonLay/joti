@@ -14,6 +14,15 @@ const googleMethod = v.object({
   profile: vGoogleProfile,
 });
 
+export const profile = query({
+  args: {},
+  handler: async (ctx) => {
+    const id = await requireUserId(ctx);
+    const user = await ctx.db.get('users', id);
+    return { name: user?.name ?? 'Your account', email: user?.email };
+  },
+});
+
 // Provider subject -> app user mapping is managed by Auth's Google component.
 // Never link independent accounts based on a caller-supplied email address.
 export const createGoogleUser = internalMutation({

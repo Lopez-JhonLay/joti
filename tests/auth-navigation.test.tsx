@@ -145,9 +145,13 @@ test('verified authentication opens the app and manual sign-out removes navigati
 test('server session loss removes protected screens immediately', async () => {
   updateAuth({ isAuthenticated: true });
   await renderRouter(routes, { initialUrl: '/add-entry' });
-  await act(() => updateAuth({ isAuthenticated: false }));
+  await act(() => updateAuth({ isAuthenticated: false, sessionExpired: true }));
   await waitFor(() => expect(screen).toHavePathname('/sign-in'));
   expect(testRouter.canGoBack()).toBe(false);
+  expect(screen.getByText('Session expired')).toBeTruthy();
+  expect(
+    screen.getByRole('button', { name: 'Continue with Google' }),
+  ).toBeTruthy();
 });
 
 test('sign-in failures remain visible and do not grant private access', async () => {

@@ -1,7 +1,10 @@
 import { Evidence } from './evidence';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { useQuery } from 'convex/react';
+import { useMutation, useQuery } from 'convex/react';
+import { useRef, useState } from 'react';
+import { ChoiceSheet } from '@/components/ui/choice-sheet';
+import { requestErrorMessage } from '@/lib/request-errors';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
 import { useAuthSession } from '@/lib/auth-session';
@@ -24,6 +27,26 @@ function PrivateDetail({
   completed?: boolean;
 }) {
   const result = useQuery(api.entries.get, { entryId });
+  const move = useMutation(api.trash.move);
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const locked = useRef(false);
+  async function deleteEntry() {
+    if (locked.current || !result) return;
+    locked.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      await move({ entryId, expectedRevision: result.entry.revision });
+      back();
+    } catch (cause) {
+      setError(requestErrorMessage(cause));
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
   if (result === undefined)
     return (
       <ScreenFrame title="Entry" onBack={back}>
@@ -89,6 +112,37 @@ function PrivateDetail({
         className="w-full"
         onPress={() => router.push(`/entry/${entryId}/edit`)}
       />
+      <Button
+        title="Delete entry"
+        icon="trash-2"
+        variant="secondary"
+        onPress={() => setConfirm(true)}
+      />
+      {confirm && (
+        <ChoiceSheet
+          title="Move entry to Trash?"
+          onClose={() => {
+            if (!busy) setConfirm(false);
+          }}
+        >
+          <Typography>
+            You can restore this entry and its images from Trash for 30 days.
+          </Typography>
+          {error && <Feedback error message={error} />}
+          <Button
+            title="Cancel"
+            variant="secondary"
+            disabled={busy}
+            onPress={() => setConfirm(false)}
+          />
+          <Button
+            title="Move to Trash"
+            icon="trash-2"
+            loading={busy}
+            onPress={() => void deleteEntry()}
+          />
+        </ChoiceSheet>
+      )}
     </ScreenFrame>
   );
 }

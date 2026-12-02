@@ -33,6 +33,7 @@ export default defineSchema({
     ...entryFields,
     searchText: v.optional(v.string()),
     countedCompleted: v.optional(v.boolean()),
+    purgeRequested: v.optional(v.boolean()),
     userId: v.id('users'),
     revision: v.number(),
     creationKey: v.optional(v.string()),
@@ -44,6 +45,7 @@ export default defineSchema({
     // Unfiltered dependency indexes include drafts, Trash and corrupt ownership.
     .index('by_company', ['companyId'])
     .index('by_project', ['projectId'])
+    .index('by_deleted', ['deletedAt'])
     .index('by_user_creation_key', ['userId', 'creationKey'])
     .index('by_user_deleted_date', ['userId', 'deletedAt', 'date'])
     .index('by_user_deleted_updated', ['userId', 'deletedAt', 'updatedAt'])

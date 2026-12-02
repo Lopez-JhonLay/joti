@@ -2,12 +2,11 @@ import { setupConvexAuth } from '@convex-dev/auth/server';
 import { setupGoogle } from '@convex-dev/auth/methods/google/server';
 import { components, internal } from './_generated/api';
 import { env } from './_generated/server';
+import { SESSION_POLICY } from '../lib/session-policy';
 
 const auth = setupConvexAuth({
   component: components.auth,
-  accessTokenTtlSeconds: 60,
-  refreshInactivityTimeoutSeconds: 7 * 24 * 60 * 60,
-  sessionMaxLifetimeSeconds: 30 * 24 * 60 * 60,
+  ...SESSION_POLICY,
 });
 export const { signOut, refreshSession, isAuthenticated } = auth;
 

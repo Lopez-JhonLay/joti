@@ -31,14 +31,14 @@ This document tracks the development of **Joti**, a private work journal for doc
 | 2. Companies & Projects    | Complete    |
 | 3. Core Journal & Autosave | Complete    |
 | 4. History & Attachments   | Complete    |
-| 5. Data Management         | Not Started |
+| 5. Data Management         | In Progress |
 | 6. Testing & Release       | Not Started |
 
-**Current Phase:** Phase 4 complete (implementation and automated verification; Phase 3 and 4 phone acceptance pending)
+**Current Phase:** Phase 5 implemented. Full regression and physical-phone acceptance remain pending.
 
-**Current Task:** 4.4 Testing complete; next: Phase 5 (not started)
+**Current Task:** 5.4 Testing. Focused coverage is in place, with full regression verification pending.
 
-**Overall Status:** In Progress; Phases 1 through 4 implementation complete; phone acceptance remains separate
+**Overall Status:** In Progress. Phases 1 through 5 are implemented. Phone acceptance remains separate.
 
 Update progress as development continues.
 
@@ -393,55 +393,64 @@ Implementation and automated acceptance are complete; physical-phone acceptance 
 
 ### 5.1 Trash & Recovery
 
-- [ ] Implement soft deletion using `deletedAt`.
-- [ ] Exclude deleted records from normal views.
-- [ ] Build Trash screen.
-- [ ] Implement entry restoration.
-- [ ] Implement 30-day retention policy.
-- [ ] Configure scheduled cleanup.
-- [ ] Permanently delete expired entries.
-- [ ] Delete associated attachments after retention expires.
-- [ ] Prevent restoration into invalid relationships.
-- [ ] Confirm destructive actions.
+- [x] Implement soft deletion using `deletedAt`.
+- [x] Exclude deleted records from normal views.
+- [x] Build Trash screen.
+- [x] Implement entry restoration.
+- [x] Implement 30-day retention policy.
+- [x] Configure scheduled cleanup.
+- [x] Permanently delete expired entries.
+- [x] Delete associated attachments after retention expires.
+- [x] Prevent restoration into invalid relationships.
+- [x] Confirm destructive actions.
 
 ### 5.2 CSV Export
 
-- [ ] Implement authorized entry export.
-- [ ] Include company and project names.
-- [ ] Include work descriptions, impacts, and notes.
-- [ ] Support appropriate date formatting.
-- [ ] Safely escape commas, quotes, newlines, and formula-like values.
-- [ ] Generate Excel/Google Sheets-compatible CSV.
-- [ ] Implement Android download/share flow.
-- [ ] Handle empty exports and failures.
-- [ ] Verify that other users' data cannot be exported.
+- [x] Implement authorized entry export.
+- [x] Include company and project names.
+- [x] Include work descriptions, impacts, and notes.
+- [x] Support appropriate date formatting.
+- [x] Safely escape commas, quotes, newlines, and formula-like values.
+- [x] Generate Excel/Google Sheets-compatible CSV.
+- [x] Implement Android download/share flow.
+- [x] Handle empty exports and failures.
+- [x] Verify that other users' data cannot be exported.
 
 ### 5.3 Session Management
 
-- [ ] Finalize inactivity timeout requirements.
-- [ ] Implement automatic sign-out after inactivity.
-- [ ] Handle expired sessions gracefully.
-- [ ] Protect in-progress form state during session expiration where possible.
-- [ ] Verify sign-in is required after expiration.
+- [x] Finalize inactivity timeout requirements.
+- [x] Implement automatic sign-out after inactivity.
+- [x] Handle expired sessions gracefully.
+- [x] Protect in-progress form state during session expiration where possible.
+- [x] Verify sign-in is required after expiration.
 
 ### 5.4 Testing
 
-- [ ] Test soft deletion and restoration.
-- [ ] Test expiration boundaries.
-- [ ] Test attachment cleanup after permanent deletion.
-- [ ] Test CSV content and security.
-- [ ] Test session expiration behavior.
+- [x] Test soft deletion and restoration.
+- [x] Test expiration boundaries.
+- [x] Test attachment cleanup after permanent deletion.
+- [x] Test CSV content and security.
+- [x] Test session expiration behavior.
 
 **Phase 5 Completion Criteria**
 
-- [ ] Deleted entries remain recoverable for 30 days.
-- [ ] Expired entries and attachments are cleaned up.
-- [ ] CSV export works correctly.
-- [ ] Inactivity session requirements are enforced.
+- [x] Deleted entries remain recoverable for 30 days.
+- [x] Expired entries and attachments are cleaned up.
+- [x] CSV export works correctly.
+- [x] Inactivity session requirements are enforced.
 
 **Deliverable:** Reliable data management and export.
 
 ---
+
+### Phase 5 implementation and phone review
+
+- **5.1 Trash & Recovery.** Entries disappear from normal views when moved to Trash. Owners can restore entries for 30 days or confirm permanent deletion. Hourly Convex cleanup removes expired entries and their images. Restoration preserves the original company and project.
+- **5.2 CSV Export.** Settings exports drafts and completed entries with their organization names, work, impact, and notes. Trash and images are excluded. Android supports saving to a selected folder or sharing a CSV file. Empty exports create no file.
+- **5.3 Session Management.** Convex enforces seven days without a successful token refresh and a 30-day maximum lifetime. The expiry screen prompts users to sign in again. The editor attempts to finish autosave before backgrounding, and acknowledged work remains available after reauthentication.
+- **5.4 Testing.** Focused coverage exercises Trash retention and scheduled cleanup, ownership, CSV escaping and Android handoff, and server session expiry. The development deployment, anonymous-access smoke check, and Android bundle export passed. Full regression verification remains pending after a timeout in the History filter UI test.
+
+**Phone review pending.** Rebuild with `npm run build:android -- --device` for the native CSV modules. Check Settings, Trash, confirmation sheets, and the expiry screen in both themes and at enlarged text sizes. Verify restoring an entry with evidence, saving and sharing CSV on Android, and returning to sign-in after session expiry. Use `npm run start:dev` for later sessions.
 
 ## Phase 6 — Testing & Release Readiness
 

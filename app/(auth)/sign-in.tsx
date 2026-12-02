@@ -10,8 +10,35 @@ import { useAuthSession } from '@/lib/auth-session';
 
 export default function SignInScreen() {
   const { enterPreview } = useNavigationPreview();
-  const { signIn, isSigningIn, unavailableReason, error } = useAuthSession();
+  const { signIn, isSigningIn, unavailableReason, error, sessionExpired } =
+    useAuthSession();
   const insets = useSafeAreaInsets();
+
+  if (sessionExpired)
+    return (
+      <View
+        className="flex-1 justify-center gap-6 bg-background px-5"
+        style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
+      >
+        <Typography variant="display">Joti</Typography>
+        <Typography variant="heading">Session expired</Typography>
+        <Typography>
+          Sign in to continue. Your saved work is safe. Changes that had not
+          finished saving may need to be entered again.
+        </Typography>
+        <Button
+          title="Continue with Google"
+          loading={isSigningIn}
+          disabled={!!unavailableReason}
+          onPress={() => void signIn()}
+        />
+        {error && (
+          <Typography accessibilityRole="alert" className="text-danger">
+            {error}
+          </Typography>
+        )}
+      </View>
+    );
 
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>

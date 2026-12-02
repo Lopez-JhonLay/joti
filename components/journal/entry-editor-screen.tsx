@@ -230,7 +230,7 @@ function Editor({
         >
           <Typography>
             The saved draft will move to Trash. Unsaved changes will be
-            discarded. Trash recovery isn’t available yet.
+            discarded. You can restore the saved draft from Trash for 30 days.
           </Typography>
           <Button
             title="Keep draft"

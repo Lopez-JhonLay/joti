@@ -45,6 +45,8 @@ try {
   for (const [endpoint, args] of [
     [api.history.list, { paginationOpts: { numItems: 1, cursor: null } }],
     [api.history.dashboard, {}],
+    [api.trash.list, { paginationOpts: { numItems: 1, cursor: null } }],
+    [api.exports.page, { paginationOpts: { numItems: 1, cursor: null } }],
   ]) {
     await assert.rejects(
       client.query(endpoint, args),

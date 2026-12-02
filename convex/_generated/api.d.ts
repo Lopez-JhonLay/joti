@@ -13,6 +13,7 @@ import type * as auth from "../auth.js";
 import type * as companies from "../companies.js";
 import type * as crons from "../crons.js";
 import type * as entries from "../entries.js";
+import type * as exports from "../exports.js";
 import type * as general_projects from "../general_projects.js";
 import type * as health from "../health.js";
 import type * as history from "../history.js";
@@ -26,6 +27,7 @@ import type * as lib_mobile_auth from "../lib/mobile_auth.js";
 import type * as lib_organization from "../lib/organization.js";
 import type * as lib_organization_validators from "../lib/organization_validators.js";
 import type * as projects from "../projects.js";
+import type * as trash from "../trash.js";
 import type * as users from "../users.js";
 
 import type {
@@ -40,6 +42,7 @@ declare const fullApi: ApiFromModules<{
   companies: typeof companies;
   crons: typeof crons;
   entries: typeof entries;
+  exports: typeof exports;
   general_projects: typeof general_projects;
   health: typeof health;
   history: typeof history;
@@ -53,6 +56,7 @@ declare const fullApi: ApiFromModules<{
   "lib/organization": typeof lib_organization;
   "lib/organization_validators": typeof lib_organization_validators;
   projects: typeof projects;
+  trash: typeof trash;
   users: typeof users;
 }>;
 

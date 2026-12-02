@@ -18,6 +18,7 @@ import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import Pencil from 'lucide-react-native/icons/pencil';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import Archive from 'lucide-react-native/icons/archive';
+import Download from 'lucide-react-native/icons/download';
 
 import { useTheme } from '@/lib/theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
@@ -40,6 +41,7 @@ const icons = {
   pencil: Pencil,
   'trash-2': Trash2,
   archive: Archive,
+  download: Download,
 };
 
 export type AnimatedIconName = keyof typeof icons;

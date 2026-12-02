@@ -22,6 +22,7 @@ type AuthSession = {
   isSigningOut: boolean;
   unavailableReason: string | null;
   error: string | null;
+  sessionExpired?: boolean;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
   finishSignIn: (url: string) => Promise<boolean>;
@@ -44,6 +45,18 @@ function ConnectedAuthSession({ children }: PropsWithChildren) {
   const [isSigningIn, setSigningIn] = useState(false);
   const [isSigningOut, setSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sessionHistory, setSessionHistory] = useState({
+    authenticated: false,
+    manual: false,
+    expired: false,
+  });
+  if (!isLoading && sessionHistory.authenticated !== isAuthenticated) {
+    setSessionHistory({
+      authenticated: isAuthenticated,
+      manual: false,
+      expired: !isAuthenticated && !sessionHistory.manual,
+    });
+  }
   const flow = useMemo(
     () =>
       createGoogleAuthFlow({
@@ -97,12 +110,14 @@ function ConnectedAuthSession({ children }: PropsWithChildren) {
         isSigningIn,
         isSigningOut,
         error,
+        sessionExpired: sessionHistory.expired,
         unavailableReason,
         signIn: async () => {
           await runSignIn(() => flow.start());
         },
         finishSignIn: (url) => runSignIn(() => flow.finish(url)),
         signOut: async () => {
+          setSessionHistory((previous) => ({ ...previous, manual: true }));
           setError(null);
           setSigningOut(true);
           try {

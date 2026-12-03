@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { usePaginatedQuery } from 'convex/react';
 import type { FunctionArgs } from 'convex/server';
@@ -16,6 +16,16 @@ import { Typography } from '@/components/ui/typography';
 import { ScreenFrame } from '@/components/ui/screen-frame';
 import { QueryBoundary } from '@/components/ui/query-boundary';
 import { JournalRow, workDateLabel } from './journal-row';
+import { FieldPair } from '@/components/ui/layout';
+
+function monthLabel(date?: string) {
+  return date
+    ? new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+        month: 'long',
+        year: 'numeric',
+      })
+    : 'Undated';
+}
 
 type Filters = Omit<
   FunctionArgs<typeof api.history.list>,
@@ -23,8 +33,10 @@ type Filters = Omit<
 >;
 function Companies({
   onSelect,
+  selectedId,
 }: {
   onSelect: (id: Id<'companies'> | undefined, name: string) => void;
+  selectedId?: Id<'companies'>;
 }) {
   const page = usePaginatedQuery(
     api.companies.list,
@@ -32,17 +44,17 @@ function Companies({
     { initialNumItems: 20 },
   );
   return (
-    <>
+    <View className="flex-row flex-wrap gap-2">
       <Button
         title="All companies"
-        variant="secondary"
+        variant={!selectedId ? 'primary' : 'secondary'}
         onPress={() => onSelect(undefined, 'All companies')}
       />
       {page.results.map((company) => (
         <Button
           key={company._id}
           title={company.name}
-          variant="ghost"
+          variant={company._id === selectedId ? 'primary' : 'secondary'}
           onPress={() => onSelect(company._id, company.name)}
         />
       ))}
@@ -56,15 +68,17 @@ function Companies({
           onPress={() => page.loadMore(20)}
         />
       )}
-    </>
+    </View>
   );
 }
 function Projects({
   companyId,
   onSelect,
+  selectedId,
 }: {
   companyId: Id<'companies'>;
   onSelect: (id?: Id<'projects'>, name?: string) => void;
+  selectedId?: Id<'projects'>;
 }) {
   const page = usePaginatedQuery(
     api.projects.list,
@@ -72,17 +86,17 @@ function Projects({
     { initialNumItems: 20 },
   );
   return (
-    <>
+    <View className="flex-row flex-wrap gap-2">
       <Button
         title="All projects"
-        variant="secondary"
+        variant={!selectedId ? 'primary' : 'secondary'}
         onPress={() => onSelect()}
       />
       {page.results.map((project) => (
         <Button
           key={project._id}
           title={`${project.name}${project.status === 'archived' ? ' (archived)' : ''}`}
-          variant="ghost"
+          variant={project._id === selectedId ? 'primary' : 'secondary'}
           onPress={() => onSelect(project._id, project.name)}
         />
       ))}
@@ -96,18 +110,47 @@ function Projects({
           onPress={() => page.loadMore(20)}
         />
       )}
-    </>
+    </View>
   );
 }
-function Timeline({ filters, search }: { filters: Filters; search: string }) {
+type HistoryView = 'Timeline' | 'By company' | 'By project';
+function Timeline({
+  filters,
+  search,
+  view,
+}: {
+  filters: Filters;
+  search: string;
+  view: HistoryView;
+}) {
   const { results, status, loadMore } = usePaginatedQuery(
     api.history.list,
     { ...filters, search: search || undefined },
     { initialNumItems: 5 },
   );
+  const grouped =
+    view === 'Timeline'
+      ? results
+      : [...results].sort((a, b) => {
+          const aName =
+            view === 'By company'
+              ? a.companyName
+              : `${a.companyName} · ${a.projectName}`;
+          const bName =
+            view === 'By company'
+              ? b.companyName
+              : `${b.companyName} · ${b.projectName}`;
+          return aName.localeCompare(bName);
+        });
+  const groupLabel = (entry: (typeof results)[number]) =>
+    view === 'By company'
+      ? entry.companyName
+      : view === 'By project'
+        ? `${entry.companyName} · ${entry.projectName}`
+        : monthLabel(entry.date);
   return (
     <View className="gap-3">
-      {search && (
+      {search && view === 'Timeline' && (
         <Typography variant="caption">
           Search results · most relevant first
         </Typography>
@@ -134,15 +177,16 @@ function Timeline({ filters, search }: { filters: Filters; search: string }) {
           </Typography>
         </View>
       ) : (
-        results.map((entry, index) => (
-          <View key={entry._id}>
-            {!search &&
-              (index === 0 || results[index - 1].date !== entry.date) && (
+        grouped.map((entry, index) => (
+          <View key={entry._id} className="gap-3">
+            {(!search || view !== 'Timeline') &&
+              (index === 0 ||
+                groupLabel(grouped[index - 1]) !== groupLabel(entry)) && (
                 <Typography variant="title" className="pt-3">
-                  {workDateLabel(entry.date)}
+                  {groupLabel(entry)}
                 </Typography>
               )}
-            <JournalRow entry={entry} showDate={!!search} />
+            <JournalRow entry={entry} />
           </View>
         ))
       )}
@@ -167,6 +211,7 @@ function PrivateHistory({ initialStatus }: { initialStatus?: string }) {
   const [pending, setPending] = useState<Filters>(filters);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
+  const [view, setView] = useState<HistoryView>('Timeline');
   const [sheet, setSheet] = useState<'filters' | 'company' | 'project' | null>(
     null,
   );
@@ -186,26 +231,56 @@ function PrivateHistory({ initialStatus }: { initialStatus?: string }) {
     pending.to &&
     pending.from > pending.to
   );
+  function resetPending() {
+    setPending({});
+    setCompanyName('All companies');
+    setProjectName('All projects');
+  }
+  function applyPending() {
+    setFilters(pending);
+    setAppliedNames({ company: companyName, project: projectName });
+    setSheet(null);
+  }
   return (
     <ScreenFrame
       title="History"
+      subtitle="Look how far you’ve come."
       actions={
         <Button
-          title="Add Entry"
-          icon="plus"
-          onPress={() => router.push('/add-entry')}
+          title="Export CSV"
+          icon="download"
+          iconOnly
+          variant="secondary"
+          onPress={() => router.push('/export')}
         />
       }
     >
       <View className="gap-3">
         <FormField
           label="Search entries"
+          hideLabel
+          leadingIcon="search"
           placeholder="Search task titles and descriptions"
           value={search}
           onChangeText={setSearch}
           maxLength={200}
         />
-        <View className="flex-row flex-wrap gap-2">
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8 }}
+        >
+          <Button
+            title={`Filters${Object.values(filters).filter(Boolean).length ? ` · ${Object.values(filters).filter(Boolean).length}` : ''}`}
+            accessibilityLabel="Date & filters"
+            icon="sliders-horizontal"
+            onPress={() => {
+              setPending(filters);
+              setCompanyName(appliedNames.company);
+              setProjectName(appliedNames.project);
+              setSheet('filters');
+            }}
+          />
           <Button
             title={filters.companyId ? appliedNames.company : 'Company'}
             variant="secondary"
@@ -224,17 +299,27 @@ function PrivateHistory({ initialStatus }: { initialStatus?: string }) {
               setSheet(filters.companyId ? 'project' : 'company');
             }}
           />
-          <Button
-            title="Date & filters"
-            variant="secondary"
-            onPress={() => {
-              setPending(filters);
-              setCompanyName(appliedNames.company);
-              setProjectName(appliedNames.project);
-              setSheet('filters');
-            }}
-          />
+        </ScrollView>
+        <View className="flex-row flex-wrap gap-1 rounded-pill border border-border bg-surface p-1">
+          {(['Timeline', 'By company', 'By project'] as const).map((mode) => (
+            <Button
+              key={mode}
+              title={mode}
+              className="grow border-transparent"
+              style={{ paddingHorizontal: 8 }}
+              accessibilityState={{ selected: view === mode }}
+              variant={view === mode ? 'primary' : 'ghost'}
+              onPress={() => setView(mode)}
+            />
+          ))}
         </View>
+        <Button
+          title="Add Entry"
+          icon="plus"
+          variant="ghost"
+          className="self-end"
+          onPress={() => router.push('/add-entry')}
+        />
         {(filters.from || filters.to || filters.category || filters.status) && (
           <Typography variant="caption">
             {[
@@ -244,7 +329,7 @@ function PrivateHistory({ initialStatus }: { initialStatus?: string }) {
               filters.status,
             ]
               .filter(Boolean)
-              .join(' ? ')}
+              .join(' · ')}
           </Typography>
         )}
         {(query || Object.values(filters).some(Boolean)) && (
@@ -269,6 +354,7 @@ function PrivateHistory({ initialStatus }: { initialStatus?: string }) {
         key={JSON.stringify([filters, query])}
         filters={filters}
         search={query}
+        view={view}
       />
       {sheet && (
         <ChoiceSheet
@@ -280,6 +366,25 @@ function PrivateHistory({ initialStatus }: { initialStatus?: string }) {
                 : 'History filters'
           }
           onClose={() => setSheet(null)}
+          headerAction={
+            sheet === 'filters' ? (
+              <Button
+                title="Reset all"
+                variant="ghost"
+                onPress={resetPending}
+              />
+            ) : undefined
+          }
+          footer={
+            sheet === 'filters' ? (
+              <Button
+                title="Show entries"
+                className="min-h-[56px] w-full"
+                disabled={invalidRange}
+                onPress={applyPending}
+              />
+            ) : undefined
+          }
         >
           {sheet === 'company' ? (
             <Companies
@@ -318,37 +423,54 @@ function PrivateHistory({ initialStatus }: { initialStatus?: string }) {
             />
           ) : (
             <>
-              <Button
-                title={companyName}
-                variant="secondary"
-                onPress={() => {
-                  setReturnToFilters(true);
-                  setSheet('company');
+              <Typography variant="label">Company</Typography>
+              <Companies
+                selectedId={pending.companyId}
+                onSelect={(id, name) => {
+                  setPending({
+                    ...pending,
+                    companyId: id,
+                    projectId: undefined,
+                  });
+                  setCompanyName(name);
+                  setProjectName('All projects');
                 }}
               />
-              <Button
-                title={projectName}
-                variant="secondary"
-                disabled={!pending.companyId}
-                onPress={() => {
-                  setReturnToFilters(true);
-                  setSheet('project');
-                }}
-              />
-              <DateField
-                onBlur={() => {}}
-                label="From"
-                value={pending.from ?? ''}
-                onChange={(from) =>
-                  setPending({ ...pending, from: from || undefined })
+              <Typography variant="label">Project</Typography>
+              {pending.companyId ? (
+                <Projects
+                  companyId={pending.companyId}
+                  selectedId={pending.projectId}
+                  onSelect={(id, name) => {
+                    setPending({ ...pending, projectId: id });
+                    setProjectName(name ?? 'All projects');
+                  }}
+                />
+              ) : (
+                <Typography variant="caption">
+                  Choose a company to filter projects.
+                </Typography>
+              )}
+              <FieldPair
+                first={
+                  <DateField
+                    onBlur={() => {}}
+                    label="From"
+                    value={pending.from ?? ''}
+                    onChange={(from) =>
+                      setPending({ ...pending, from: from || undefined })
+                    }
+                  />
                 }
-              />
-              <DateField
-                onBlur={() => {}}
-                label="To"
-                value={pending.to ?? ''}
-                onChange={(to) =>
-                  setPending({ ...pending, to: to || undefined })
+                second={
+                  <DateField
+                    onBlur={() => {}}
+                    label="To"
+                    value={pending.to ?? ''}
+                    onChange={(to) =>
+                      setPending({ ...pending, to: to || undefined })
+                    }
+                  />
                 }
               />
               {invalidRange && (
@@ -384,11 +506,12 @@ function PrivateHistory({ initialStatus }: { initialStatus?: string }) {
                 )}
               </View>
               <Typography variant="label">Entry status</Typography>
-              <View className="flex-row flex-wrap gap-2">
-                {(['all', 'draft', 'completed'] as const).map((status) => (
+              <View className="flex-row flex-wrap gap-1 rounded-pill border border-border bg-background p-1">
+                {(['all', 'completed', 'draft'] as const).map((status) => (
                   <Button
                     key={status}
                     title={status[0].toUpperCase() + status.slice(1)}
+                    className="grow border-transparent"
                     variant={
                       (pending.status ?? 'all') === status
                         ? 'primary'
@@ -406,29 +529,6 @@ function PrivateHistory({ initialStatus }: { initialStatus?: string }) {
                     }
                   />
                 ))}
-              </View>
-              <View className="flex-row gap-3">
-                <Button
-                  title="Clear"
-                  variant="secondary"
-                  onPress={() => {
-                    setPending({});
-                    setCompanyName('All companies');
-                    setProjectName('All projects');
-                  }}
-                />
-                <Button
-                  title="Show entries"
-                  disabled={invalidRange}
-                  onPress={() => {
-                    setFilters(pending);
-                    setAppliedNames({
-                      company: companyName,
-                      project: projectName,
-                    });
-                    setSheet(null);
-                  }}
-                />
               </View>
             </>
           )}

@@ -24,23 +24,38 @@ import { keyboardLayout } from '@/lib/keyboard-layout';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { FormKeyboardContext, type FormInput } from './form-keyboard-context';
 import { useTheme } from '@/lib/theme';
+import { ScreenFooterContext } from './screen-footer';
 
 type ScreenFrameProps = PropsWithChildren<{
   title: string;
   onBack?: () => void;
   actions?: ReactNode;
+  subtitle?: string;
+  footer?: ReactNode;
+  backIcon?: 'arrow-left' | 'x';
   busy?: boolean;
   busyLabel?: string;
+  leading?: ReactNode;
+  hideHeader?: boolean;
+  hero?: ReactNode;
 }>;
 
 export function ScreenFrame({
   title,
   onBack,
   actions,
+  subtitle,
+  footer,
+  backIcon = 'arrow-left',
   children,
   busy = false,
   busyLabel = 'Saving changes',
+  leading,
+  hideHeader = false,
+  hero,
 }: ScreenFrameProps) {
+  const [formFooter, setFormFooter] = useState<ReactNode>(null);
+  const bottomActions = footer ?? formFooter;
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -115,82 +130,116 @@ export function ScreenFrame({
   );
   return (
     <FormKeyboardContext.Provider value={{ focus, blur }}>
-      <KeyboardAvoidingView
-        className="flex-1 bg-background"
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={{
-          paddingTop: insets.top,
-          paddingLeft: insets.left,
-          paddingRight: insets.right,
-        }}
-      >
-        <View
-          className="mx-auto w-full max-w-reading flex-row items-center gap-3 px-5 sm:px-6"
-          style={{ minHeight: layout.touchTarget + layout.spacing[2] }}
+      <ScreenFooterContext.Provider value={setFormFooter}>
+        <KeyboardAvoidingView
+          className="flex-1 bg-background"
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={{
+            paddingTop: insets.top,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          }}
         >
-          {onBack && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Back"
-              onPress={onBack}
-              className="min-h-touch items-center justify-center rounded-control active:bg-elevated"
-              style={{ minWidth: layout.touchTarget }}
+          {!hideHeader && (
+            <View
+              className={`mx-auto w-full max-w-reading flex-row items-center gap-3 px-5 py-2 sm:px-6 ${hero ? 'bg-elevated' : ''}`}
+              style={{ minHeight: layout.touchTarget + layout.spacing[2] }}
             >
-              {({ pressed }) => (
-                <AnimatedIcon name="arrow-left" active={pressed} />
+              {leading}
+              {onBack && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Back"
+                  onPress={onBack}
+                  className="min-h-touch items-center justify-center rounded-full border border-border bg-surface active:bg-elevated"
+                  style={{ minWidth: layout.touchTarget }}
+                >
+                  {({ pressed }) => (
+                    <AnimatedIcon name={backIcon} active={pressed} />
+                  )}
+                </Pressable>
               )}
-            </Pressable>
-          )}
-          <Typography
-            accessibilityRole="header"
-            variant="heading"
-            className="flex-1 py-2"
-          >
-            {title}
-          </Typography>
-          {actions && (
-            <View className="shrink-0 flex-row items-center gap-2">
-              {actions}
+              <View className="min-w-0 flex-1 py-2">
+                <Typography
+                  accessibilityRole="header"
+                  variant={onBack || leading ? 'title' : 'heading'}
+                  className={onBack && !subtitle ? 'text-center' : ''}
+                >
+                  {title}
+                </Typography>
+                {subtitle && (
+                  <Typography variant="body" className="text-muted">
+                    {subtitle}
+                  </Typography>
+                )}
+              </View>
+              {actions && (
+                <View className="shrink-0 flex-row items-center gap-2">
+                  {actions}
+                </View>
+              )}
+              {onBack && !actions && !subtitle && <View className="w-12" />}
             </View>
           )}
-        </View>
-        <ScrollView
-          ref={scroll}
-          className="flex-1"
-          contentContainerClassName="grow"
-          contentContainerStyle={{
-            paddingBottom: insets.bottom + keyboardInset,
-          }}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          automaticallyAdjustKeyboardInsets={false}
-          onScroll={(event) => {
-            scrollOffset.current = event.nativeEvent.contentOffset.y;
-          }}
-          scrollEventThrottle={16}
-          onLayout={revealFocusedField}
-          onContentSizeChange={revealFocusedField}
-        >
-          <View className="mx-auto w-full max-w-reading flex-1 gap-6 px-5 pb-6 pt-6 sm:px-6">
-            {children}
-          </View>
-        </ScrollView>
-        {busy && (
-          <View
-            accessibilityViewIsModal
-            className="absolute inset-0 items-center justify-center bg-background/60"
+          <ScrollView
+            testID="screen-content"
+            ref={scroll}
+            className="flex-1"
+            contentContainerClassName="grow"
+            contentContainerStyle={{
+              paddingBottom:
+                (bottomActions ? 0 : insets.bottom) + keyboardInset,
+            }}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            automaticallyAdjustKeyboardInsets={false}
+            onScroll={(event) => {
+              scrollOffset.current = event.nativeEvent.contentOffset.y;
+            }}
+            scrollEventThrottle={16}
+            onLayout={revealFocusedField}
+            onContentSizeChange={revealFocusedField}
           >
-            <ActivityIndicator
-              accessible
-              accessibilityState={{ busy: true }}
-              size="large"
-              color={colors.primary}
-              accessibilityRole="progressbar"
-              accessibilityLabel={busyLabel}
-            />
-          </View>
-        )}
-      </KeyboardAvoidingView>
+            {hero && (
+              <View className="bg-elevated">
+                <View className="mx-auto w-full max-w-reading px-5 pb-8 pt-4 sm:px-6">
+                  {hero}
+                </View>
+              </View>
+            )}
+            <View
+              className={`mx-auto w-full max-w-reading flex-1 gap-6 px-5 pb-6 pt-4 sm:px-6 ${hero ? 'rounded-t-[32px] bg-surface' : ''}`}
+            >
+              {children}
+            </View>
+          </ScrollView>
+          {bottomActions && (
+            <View
+              className="border-t border-border bg-surface"
+              style={{ paddingBottom: insets.bottom }}
+            >
+              <View className="mx-auto w-full max-w-reading px-5 py-3 sm:px-6">
+                {bottomActions}
+              </View>
+            </View>
+          )}
+          {busy && (
+            <View
+              accessibilityViewIsModal
+              className="absolute inset-0 items-center justify-center bg-background/60"
+            >
+              <ActivityIndicator
+                accessible
+                accessibilityState={{ busy: true }}
+                size="large"
+                color={colors.primary}
+                accessibilityRole="progressbar"
+                accessibilityLabel={busyLabel}
+              />
+            </View>
+          )}
+        </KeyboardAvoidingView>
+      </ScreenFooterContext.Provider>
     </FormKeyboardContext.Provider>
   );
 }

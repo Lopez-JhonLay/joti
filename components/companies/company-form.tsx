@@ -15,12 +15,16 @@ import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { DateField } from '@/components/ui/date-field';
 import { Feedback } from '@/components/ui/feedback';
+import { Card, FieldPair } from '@/components/ui/layout';
+import { Typography } from '@/components/ui/typography';
+import { ScreenFooter } from '@/components/ui/screen-footer';
 
 type CompanyFormProps = {
   initialValues?: CompanyFormValues;
   onSave: (values: CompanyValues) => Promise<Id<'companies'>>;
   onSaved: (companyId: Id<'companies'>) => void;
   submitLabel?: string;
+  showGeneralNotice?: boolean;
 };
 
 const fields = [
@@ -33,6 +37,7 @@ export function CompanyForm({
   onSave,
   onSaved,
   submitLabel = 'Save company',
+  showGeneralNotice,
 }: CompanyFormProps) {
   const { isWebSocketConnected } = useConvexConnectionState();
   const [error, setError] = useState<string | null>(null);
@@ -123,42 +128,57 @@ export function CompanyForm({
           )}
         />
       ))}
-      {(['startDate', 'endDate'] as const).map((name) => (
-        <Controller
-          key={name}
-          control={control}
-          name={name}
-          render={({ field, fieldState }) => (
-            <DateField
-              label={name === 'startDate' ? 'Start date' : 'End date'}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              disabled={isSubmitting || !!savedId}
-              error={fieldState.error?.message}
-            />
+      <FieldPair first={dateField('startDate')} second={dateField('endDate')} />
+      {showGeneralNotice && (
+        <Card className="bg-elevated">
+          <Typography variant="label">
+            General / Adhoc is added automatically for work outside a named
+            project.
+          </Typography>
+        </Card>
+      )}
+      <ScreenFooter>
+        <View className="gap-3">
+          {!isWebSocketConnected && (
+            <Feedback message="You’re offline. Reconnect to save changes." />
           )}
-        />
-      ))}
-      <View className="mt-auto gap-3 pt-8">
-        {!isWebSocketConnected && (
-          <Feedback message="You’re offline. Reconnect to save changes." />
-        )}
-        {error && <Feedback error message={error} />}
-        <View accessibilityLiveRegion="polite">
-          {isSubmitting && (
-            <Feedback message="Saving company… Keep this screen open until saving finishes." />
-          )}
-          {savedId && <Feedback message="Company saved." />}
+          {error && <Feedback error message={error} />}
+          <View accessibilityLiveRegion="polite">
+            {isSubmitting && (
+              <Feedback message="Saving company… Keep this screen open until saving finishes." />
+            )}
+            {savedId && <Feedback message="Company saved." />}
+          </View>
+          <Button
+            title={error ? 'Retry save' : submitLabel}
+            className="min-h-[56px] w-full"
+            icon="check"
+            loading={isSubmitting}
+            disabled={!isWebSocketConnected || !!savedId}
+            onPress={() => void handleSubmit(submit)()}
+          />
         </View>
-        <Button
-          title={error ? 'Retry save' : submitLabel}
-          className="w-full"
-          loading={isSubmitting}
-          disabled={!isWebSocketConnected || !!savedId}
-          onPress={() => void handleSubmit(submit)()}
-        />
-      </View>
+      </ScreenFooter>
     </View>
   );
+
+  function dateField(name: 'startDate' | 'endDate') {
+    return (
+      <Controller
+        key={name}
+        control={control}
+        name={name}
+        render={({ field, fieldState }) => (
+          <DateField
+            label={name === 'startDate' ? 'Start date' : 'End date'}
+            value={field.value}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            disabled={isSubmitting || !!savedId}
+            error={fieldState.error?.message}
+          />
+        )}
+      />
+    );
+  }
 }

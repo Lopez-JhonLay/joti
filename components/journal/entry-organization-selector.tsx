@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { usePaginatedQuery, useQuery } from 'convex/react';
 import { router } from 'expo-router';
@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { ChoiceSheet } from '@/components/ui/choice-sheet';
 import { Feedback } from '@/components/ui/feedback';
 import { Typography } from '@/components/ui/typography';
-import { ROW_INSET_STYLE } from '@/components/ui/layout';
+import { FieldPair, ROW_INSET_STYLE } from '@/components/ui/layout';
 
 import type { EntryOrganization } from '@/types/entries';
 export type { EntryOrganization } from '@/types/entries';
@@ -146,11 +146,13 @@ function ProjectChoices({
   general,
   selectedId,
   onSelect,
+  compact = false,
 }: {
   companyId: Id<'companies'>;
   general: Doc<'projects'>;
   selectedId?: Id<'projects'>;
   onSelect: (projectId: Id<'projects'>) => void;
+  compact?: boolean;
 }) {
   const { results, status, loadMore } = usePaginatedQuery(
     api.projects.list,
@@ -158,6 +160,43 @@ function ProjectChoices({
     { initialNumItems: 20 },
   );
   const { colors } = useTheme();
+  if (compact)
+    return (
+      <View className="flex-row flex-wrap gap-2">
+        {[...results, general].map((project) => (
+          <Button
+            key={project._id}
+            title={project.name}
+            icon={selectedId === project._id ? 'check' : 'folder'}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selectedId === project._id }}
+            variant={selectedId === project._id ? 'primary' : 'secondary'}
+            onPress={() => onSelect(project._id)}
+          />
+        ))}
+        {status === 'LoadingFirstPage' && (
+          <Feedback loading message="Loading projects…" />
+        )}
+        {status === 'CanLoadMore' && (
+          <Button
+            title="More projects"
+            variant="ghost"
+            onPress={() => loadMore(20)}
+          />
+        )}
+        <Button
+          title="New project"
+          icon="plus"
+          variant="secondary"
+          onPress={() =>
+            router.push({
+              pathname: '/company/[companyId]/project/new',
+              params: { companyId },
+            })
+          }
+        />
+      </View>
+    );
   return (
     <>
       <ChoiceRow
@@ -201,10 +240,12 @@ export function EntryOrganizationSelector({
   initialSelection,
   preserveArchived = false,
   onLabelsChange,
+  dateField,
 }: {
   onChange?: (selection: EntryOrganization | null) => void;
   initialSelection?: EntryOrganization;
   preserveArchived?: boolean;
+  dateField?: ReactNode;
   onLabelsChange?: (
     labels: { company: string; project: string } | null,
   ) => void;
@@ -257,39 +298,75 @@ export function EntryOrganizationSelector({
     );
   }, [selectedCompanyId, selectedProjectId, onChange]);
 
+  const companyField = (
+    <SelectionField
+      label="Company"
+      value={
+        company?.name ??
+        (companyId
+          ? company === undefined
+            ? 'Loading company…'
+            : 'Choose another company'
+          : 'Select company')
+      }
+      onPress={() => setSheet('company')}
+    />
+  );
   return (
     <View className="gap-4">
-      <SelectionField
-        label="Company"
-        value={
-          company?.name ??
-          (companyId
-            ? company === undefined
-              ? 'Loading company…'
-              : 'Choose another company'
-            : 'Select company')
-        }
-        onPress={() => setSheet('company')}
-      />
+      {dateField ? (
+        <FieldPair first={dateField} second={companyField} />
+      ) : (
+        companyField
+      )}
       {company === null && companyId && (
         <Feedback
           error
           message="This company is unavailable. Choose another company."
         />
       )}
-      <SelectionField
-        label="Project"
-        value={
-          selection?.name ??
-          (waitingForProject
-            ? 'Loading project…'
-            : company
-              ? 'Preparing General / Adhoc…'
-              : 'Select a company first')
-        }
-        disabled={!company || !general || waitingForProject}
-        onPress={() => setSheet('project')}
-      />
+      {company && general && !waitingForProject ? (
+        <View className="gap-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Project"
+            accessibilityValue={{ text: selection?.name ?? 'Select project' }}
+            onPress={() => setSheet('project')}
+          >
+            <Typography variant="label">Project</Typography>
+          </Pressable>
+          {selection?.status === 'archived' && (
+            <Button
+              title={`${selection.name} (archived)`}
+              icon="check"
+              accessibilityRole="radio"
+              accessibilityState={{ checked: true }}
+              onPress={() => setSheet('project')}
+            />
+          )}
+          <ProjectChoices
+            compact
+            companyId={company._id}
+            general={general}
+            selectedId={selection?._id}
+            onSelect={(id) => setProjectId(id === general._id ? undefined : id)}
+          />
+        </View>
+      ) : (
+        <SelectionField
+          label="Project"
+          value={
+            selection?.name ??
+            (waitingForProject
+              ? 'Loading project…'
+              : company
+                ? 'Preparing General / Adhoc…'
+                : 'Select a company first')
+          }
+          disabled={!company || !general || waitingForProject}
+          onPress={() => setSheet('project')}
+        />
+      )}
       {company &&
         general === null &&
         (error ? (

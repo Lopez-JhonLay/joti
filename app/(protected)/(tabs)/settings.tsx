@@ -3,23 +3,97 @@ import { ConvexStatus } from '@/components/ui/convex-status';
 import { ThemePicker } from '@/components/ui/theme-picker';
 
 import { ScreenFrame } from '@/components/ui/screen-frame';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useQuery } from 'convex/react';
 import { api } from '@/convex/_generated/api';
 import { useNavigationPreview } from '@/lib/navigation-preview';
 import { useAuthSession } from '@/lib/auth-session';
 import { Typography } from '@/components/ui/typography';
+import {
+  AnimatedIcon,
+  type AnimatedIconName,
+} from '@/components/ui/animated-icon';
+import { Card, Divider } from '@/components/ui/layout';
+import { companyInitials } from '@/lib/company-presentation';
+import { StatusBadge } from '@/components/ui/status-badge';
+import type { PropsWithChildren } from 'react';
 
 function Account() {
   const profile = useQuery(api.users.profile, {});
   return (
-    <View className="gap-1 border-b border-border pb-4">
-      <Typography variant="lead">{profile?.name ?? 'Your account'}</Typography>
-      <Typography className="text-muted">
-        {profile?.email ?? 'Google account'}
+    <Card className="flex-row flex-wrap items-center gap-3 border-0 bg-primary/15 py-5">
+      <View
+        className="h-[56px] w-[56px] items-center justify-center rounded-full border-2 border-surface bg-primary/10"
+        accessible={false}
+      >
+        <Typography variant="title">
+          {profile?.name ? companyInitials(profile.name) : 'J'}
+        </Typography>
+      </View>
+      <View className="min-w-0 flex-1 gap-1">
+        <Typography variant="lead">
+          {profile?.name ?? 'Your account'}
+        </Typography>
+        <Typography className="text-muted">Signed in with Google</Typography>
+      </View>
+      <StatusBadge label="Private" />
+    </Card>
+  );
+}
+
+function SettingsGroup({
+  title,
+  children,
+}: PropsWithChildren<{ title: string }>) {
+  return (
+    <View className="gap-2">
+      <Typography
+        accessibilityRole="header"
+        variant="label"
+        className="uppercase text-muted"
+      >
+        {title}
       </Typography>
+      {children}
     </View>
+  );
+}
+
+function DataRow({
+  title,
+  description,
+  icon,
+  onPress,
+}: {
+  title: string;
+  description: string;
+  icon: AnimatedIconName;
+  onPress?: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={title}
+      accessibilityHint={description}
+      onPress={onPress}
+      className="min-h-touch flex-row items-center gap-3 rounded-card py-3 active:bg-elevated"
+    >
+      {({ pressed }) => (
+        <>
+          <View className="h-10 w-10 items-center justify-center rounded-2xl bg-primary/10">
+            <AnimatedIcon name={icon} active={pressed} />
+          </View>
+          <View className="min-w-0 flex-1 gap-1">
+            <Typography variant="lead">{title}</Typography>
+            <Typography variant="caption" className="text-muted">
+              {description}
+            </Typography>
+          </View>
+          {onPress && <AnimatedIcon name="chevron-right" active={pressed} />}
+        </>
+      )}
+    </Pressable>
   );
 }
 
@@ -37,37 +111,51 @@ export default function SettingsScreen() {
           data is available.
         </Typography>
       )}
-      <ThemePicker />
-      <View className="border-y border-border py-2">
-        <Button
-          title="Export CSV"
-          icon="download"
-          variant="ghost"
-          onPress={() => router.push('/export')}
-        />
-        <View className="border-t border-border" />
-        <Button
-          title="Trash"
-          icon="trash-2"
-          variant="ghost"
-          onPress={() => router.push('/trash')}
-        />
-        <Typography variant="caption" className="px-4 pb-2 text-muted">
-          Deleted entries are kept for 30 days.
-        </Typography>
-      </View>
+      <SettingsGroup title="Preferences">
+        <ThemePicker />
+      </SettingsGroup>
+      <SettingsGroup title="Your data">
+        <Card className="gap-2">
+          <DataRow
+            title="Export CSV"
+            icon="download"
+            description="Excel and Google Sheets"
+            onPress={() => router.push('/export')}
+          />
+          <Divider />
+          <DataRow
+            title="Trash"
+            icon="trash-2"
+            description="Deleted entries are kept for 30 days."
+            onPress={() => router.push('/trash')}
+          />
+        </Card>
+      </SettingsGroup>
       {isAuthenticated && (
-        <Button
-          title="Sign out"
-          icon="log-out"
-          variant="secondary"
-          loading={isSigningOut}
-          onPress={() => {
-            exitPreview();
-            void signOut();
-          }}
-        />
+        <SettingsGroup title="Security">
+          <Card className="gap-3">
+            <DataRow
+              title="Auto sign-out"
+              icon="clock"
+              description="After 7 days without a session refresh, or after 30 days total."
+            />
+            <Divider />
+            <DataRow
+              title={isSigningOut ? 'Signing out…' : 'Sign out'}
+              icon="log-out"
+              description="You can sign back in with Google"
+              onPress={() => {
+                if (isSigningOut) return;
+                exitPreview();
+                void signOut();
+              }}
+            />
+          </Card>
+        </SettingsGroup>
       )}
+      <Typography variant="caption" className="text-center">
+        Joti · Little notes. Big progress.
+      </Typography>
       {error && (
         <Typography accessibilityRole="alert" className="text-danger">
           {error}

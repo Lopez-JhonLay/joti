@@ -111,8 +111,12 @@ test.each([
     expect(screen.getAllByRole('button', { name: 'Add Entry' })).toHaveLength(
       1,
     );
-    // One screen title plus the bottom tab label; no extra navigator title.
-    expect(screen.getAllByText(title, { exact: true })).toHaveLength(2);
+    // Home uses a personal greeting; other tabs retain a matching page title.
+    expect(screen.getAllByText(title, { exact: true })).toHaveLength(
+      path === '/' ? 1 : 2,
+    );
+    if (path === '/')
+      expect(screen.getByRole('header', { name: 'Hello' })).toBeVisible();
     await fireEvent.press(screen.getByRole('button', { name: 'Add Entry' }));
     expect(screen).toHavePathname('/add-entry');
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));

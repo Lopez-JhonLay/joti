@@ -19,6 +19,16 @@ import Pencil from 'lucide-react-native/icons/pencil';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import Archive from 'lucide-react-native/icons/archive';
 import Download from 'lucide-react-native/icons/download';
+import Search from 'lucide-react-native/icons/search';
+import Check from 'lucide-react-native/icons/check';
+import Minus from 'lucide-react-native/icons/minus';
+import Code from 'lucide-react-native/icons/code';
+import Heart from 'lucide-react-native/icons/heart';
+import TrendingUp from 'lucide-react-native/icons/trending-up';
+import Folder from 'lucide-react-native/icons/folder';
+import Clock from 'lucide-react-native/icons/clock';
+import RotateCcw from 'lucide-react-native/icons/rotate-ccw';
+import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal';
 
 import { useTheme } from '@/lib/theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
@@ -42,6 +52,16 @@ const icons = {
   'trash-2': Trash2,
   archive: Archive,
   download: Download,
+  search: Search,
+  check: Check,
+  minus: Minus,
+  code: Code,
+  heart: Heart,
+  'trending-up': TrendingUp,
+  folder: Folder,
+  clock: Clock,
+  'rotate-ccw': RotateCcw,
+  'sliders-horizontal': SlidersHorizontal,
 };
 
 export type AnimatedIconName = keyof typeof icons;

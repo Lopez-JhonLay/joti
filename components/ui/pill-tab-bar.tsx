@@ -102,6 +102,10 @@ export function PillTabIndicator() {
   // equally sized flex items occupy the space inside its horizontal padding.
   const slotWidth = Math.max(0, (width - 2 - padding * 2) / count);
   if (!slotWidth) return null;
+  const highlightWidth = Math.min(
+    layout.touchTarget + layout.spacing[4],
+    Math.max(0, slotWidth - itemMargin * 2),
+  );
 
   return (
     <Animated.View
@@ -112,9 +116,9 @@ export function PillTabIndicator() {
       importantForAccessibility="no-hide-descendants"
       style={{
         position: 'absolute',
-        left: padding + itemMargin,
+        left: padding + (slotWidth - highlightWidth) / 2,
         top: padding,
-        width: Math.max(0, slotWidth - itemMargin * 2),
+        width: highlightWidth,
         height: layout.touchTarget + layout.spacing[2],
         borderRadius: layout.radius.pill,
         backgroundColor: colors.elevated,

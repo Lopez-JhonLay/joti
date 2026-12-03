@@ -1,10 +1,9 @@
-import { View } from 'react-native';
+import { Image, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
-import { Card, ResponsivePair } from '@/components/ui/layout';
+import { Card, Container } from '@/components/ui/layout';
 import { Typography } from '@/components/ui/typography';
 
-import { PlaceholderScreen } from '@/components/ui/placeholder-screen';
 import { useNavigationPreview } from '@/lib/navigation-preview';
 import { useAuthSession } from '@/lib/auth-session';
 
@@ -13,90 +12,99 @@ export default function SignInScreen() {
   const { signIn, isSigningIn, unavailableReason, error, sessionExpired } =
     useAuthSession();
   const insets = useSafeAreaInsets();
-
-  if (sessionExpired)
-    return (
-      <View
-        className="flex-1 justify-center gap-6 bg-background px-5"
-        style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
-      >
-        <Typography variant="display">Joti</Typography>
-        <Typography variant="heading">Session expired</Typography>
-        <Typography>
-          Sign in to continue. Your saved work is safe. Changes that had not
-          finished saving may need to be entered again.
-        </Typography>
-        <Button
-          title="Continue with Google"
-          loading={isSigningIn}
-          disabled={!!unavailableReason}
-          onPress={() => void signIn()}
-        />
-        {error && (
-          <Typography accessibilityRole="alert" className="text-danger">
-            {error}
-          </Typography>
-        )}
-      </View>
-    );
+  const { height } = useWindowDimensions();
 
   return (
-    <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
-      <PlaceholderScreen
-        patterned
-        title="Joti"
-        description="Little notes. Big progress. A quieter space to remember the work that matters."
-      >
-        <ResponsivePair>
-          <Card className="md:flex-1">
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName="grow"
+      contentContainerStyle={{
+        paddingTop: insets.top,
+        paddingBottom: insets.bottom,
+        paddingLeft: insets.left,
+        paddingRight: insets.right,
+      }}
+    >
+      <Container className="max-w-reading flex-1 gap-6 py-5">
+        {sessionExpired ? (
+          <View className="flex-1 justify-center gap-4">
+            <Typography variant="display" className="text-center">
+              Joti
+            </Typography>
             <Typography
-              variant="caption"
-              className="uppercase tracking-widest text-link"
+              accessibilityRole="header"
+              variant="heading"
+              className="text-center"
             >
-              Make room for progress
+              Session expired
             </Typography>
-            <Typography variant="heading">
-              Your work deserves a place.
+            <Typography className="text-center text-muted">
+              Sign in to continue. Your saved work is safe. Changes that had not
+              finished saving may need to be entered again.
             </Typography>
-            <Typography className="text-muted">
-              Keep the small wins, thoughtful contributions, and moments of
-              growth together.
-            </Typography>
-          </Card>
-          <Card className="md:flex-1">
-            <Typography variant="title">
-              One place. Your perspective.
-            </Typography>
-            <Typography className="text-muted">
-              Sign in with Google to keep your work journal private and return
-              to your progress whenever you need it.
-            </Typography>
-            <Button
-              title="Continue with Google"
-              onPress={() => void signIn()}
-              loading={isSigningIn}
-              disabled={!!unavailableReason}
-            />
-            {unavailableReason && (
-              <Typography variant="caption">{unavailableReason}</Typography>
-            )}
-            {error && (
-              <Typography accessibilityRole="alert" className="text-danger">
-                {error}
+          </View>
+        ) : (
+          <>
+            <Card
+              className="relative overflow-hidden rounded-[36px] border-0 bg-primary/15"
+              style={{ minHeight: Math.min(420, height * 0.48) }}
+            >
+              <Typography accessibilityRole="header" variant="title">
+                Joti
               </Typography>
-            )}
-            {__DEV__ && (
-              <Button
-                title="Preview navigation"
-                icon="notebook-pen"
-                variant="secondary"
-                disabled={isSigningIn}
-                onPress={enterPreview}
+              <Image
+                source={require('@/assets/mascot/joti-2d/joti-welcome.png')}
+                style={{ width: '100%', height: Math.min(270, height * 0.3) }}
+                resizeMode="contain"
+                accessible={false}
               />
-            )}
-          </Card>
-        </ResponsivePair>
-      </PlaceholderScreen>
-    </View>
+              <View className="self-start rounded-full bg-surface px-4 py-2">
+                <Typography variant="label">Your work journal</Typography>
+              </View>
+            </Card>
+            <View className="gap-3">
+              <Typography variant="display">
+                {'Little notes.\nBig progress.'}
+              </Typography>
+              <Typography className="text-muted">
+                A private journal for the work you’re proud of. Remember what
+                you did, who it helped, and why it mattered.
+              </Typography>
+            </View>
+          </>
+        )}
+        <View className="mt-auto gap-3">
+          <Button
+            title="Continue with Google"
+            className="min-h-16 w-full"
+            onPress={() => void signIn()}
+            loading={isSigningIn}
+            disabled={!!unavailableReason}
+          />
+          {unavailableReason && (
+            <Typography variant="caption">{unavailableReason}</Typography>
+          )}
+          {error && (
+            <Typography accessibilityRole="alert" className="text-danger">
+              {error}
+            </Typography>
+          )}
+          {!sessionExpired && (
+            <Typography variant="caption" className="text-center text-muted">
+              Private by default. Only you can see your journal.
+            </Typography>
+          )}
+          {__DEV__ && !sessionExpired && (
+            <Button
+              title="Preview navigation"
+              icon="notebook-pen"
+              variant="secondary"
+              disabled={isSigningIn}
+              onPress={enterPreview}
+            />
+          )}
+        </View>
+      </Container>
+    </ScrollView>
   );
 }

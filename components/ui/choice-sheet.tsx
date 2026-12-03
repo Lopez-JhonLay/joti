@@ -18,8 +18,15 @@ import { Typography } from './typography';
 export function ChoiceSheet({
   title,
   onClose,
+  headerAction,
+  footer,
   children,
-}: PropsWithChildren<{ title: string; onClose: () => void }>) {
+}: PropsWithChildren<{
+  title: string;
+  onClose: () => void;
+  headerAction?: React.ReactNode;
+  footer?: React.ReactNode;
+}>) {
   const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
@@ -83,7 +90,7 @@ export function ChoiceSheet({
         </Animated.View>
         <Animated.View
           accessibilityViewIsModal
-          className="rounded-t-card bg-surface"
+          className="rounded-t-[32px] bg-surface"
           onLayout={(event) => setSheetHeight(event.nativeEvent.layout.height)}
           style={{
             minHeight: windowHeight * 0.5,
@@ -100,6 +107,7 @@ export function ChoiceSheet({
             ],
           }}
         >
+          <View className="mt-3 h-1 w-10 self-center rounded-full bg-border" />
           <View className="flex-row items-center gap-3 px-5 py-3">
             <Typography
               variant="title"
@@ -108,6 +116,7 @@ export function ChoiceSheet({
             >
               {title}
             </Typography>
+            {headerAction}
             <Button
               title="Close selection"
               icon="x"
@@ -117,14 +126,23 @@ export function ChoiceSheet({
             />
           </View>
           <ScrollView
+            style={{ flexShrink: 1 }}
             contentContainerClassName="gap-4 px-5 pt-3"
             contentContainerStyle={{
               paddingHorizontal: layout.spacing[5],
-              paddingBottom: insets.bottom + layout.spacing[6],
+              paddingBottom: (footer ? 0 : insets.bottom) + layout.spacing[6],
             }}
           >
             {children}
           </ScrollView>
+          {footer && (
+            <View
+              className="border-t border-border px-5 pt-3"
+              style={{ paddingBottom: insets.bottom + layout.spacing[3] }}
+            >
+              {footer}
+            </View>
+          )}
         </Animated.View>
       </View>
     </Modal>

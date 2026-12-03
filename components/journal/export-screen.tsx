@@ -14,6 +14,8 @@ import { useNavigationPreview } from '@/lib/navigation-preview';
 import { CSV_HEADER } from '@/lib/csv';
 import { deliverCsv } from '@/lib/export-file';
 import { requestErrorMessage } from '@/lib/request-errors';
+import { Card } from '@/components/ui/layout';
+import { AnimatedIcon } from '@/components/ui/animated-icon';
 
 function back() {
   if (router.canGoBack()) router.back();
@@ -99,30 +101,67 @@ function PrivateExport() {
     }
   }
   return (
-    <ScreenFrame title="Export CSV" onBack={back}>
-      <Typography className="text-muted">
-        Download your work entries as a CSV file.
-      </Typography>
-      <View className="gap-2 border-y border-border py-4">
-        <Typography variant="lead">All drafts and completed entries</Typography>
-        <Typography className="text-muted">
-          Includes company, project, dates, work, impact and notes. Trash and
-          images are not included.
-        </Typography>
-        <Typography variant="caption" className="text-muted">
-          Compatible with Excel and Google Sheets. Exported files contain
-          private journal text; choose where to save or share them.
-        </Typography>
+    <ScreenFrame
+      title="Export CSV"
+      onBack={back}
+      footer={
+        <Button
+          title={error ? 'Retry export' : 'Export CSV'}
+          icon="download"
+          className="min-h-[56px] w-full"
+          loading={busy}
+          onPress={() => setChoose(true)}
+        />
+      }
+    >
+      <Card className="flex-row items-center border-0 bg-success/15">
+        <View className="h-[80px] w-16 items-center justify-center gap-2 rounded-card bg-surface">
+          <AnimatedIcon name="download" />
+          <Typography variant="label">CSV</Typography>
+        </View>
+        <View className="min-w-0 flex-1 gap-1">
+          <Typography variant="title">Export your journal</Typography>
+          <Typography className="text-muted">
+            Download a CSV for Excel or Google Sheets.
+          </Typography>
+        </View>
+      </Card>
+      <View className="gap-3">
+        <Typography variant="label">Entries to include</Typography>
+        <View className="self-start rounded-full bg-primary px-4 py-3">
+          <Typography className="font-semibold text-on-primary">
+            All drafts and completed entries
+          </Typography>
+        </View>
       </View>
+      <View className="gap-3">
+        <Typography variant="label">Included columns</Typography>
+        <Card className="flex-row flex-wrap gap-4">
+          {['Company', 'Project', 'Date', 'Task', 'Impact', 'Notes'].map(
+            (column) => (
+              <View
+                key={column}
+                className="min-w-[44%] flex-row items-center gap-3"
+              >
+                <AnimatedIcon name="check" />
+                <Typography>{column}</Typography>
+              </View>
+            ),
+          )}
+        </Card>
+      </View>
+      <Typography variant="caption" className="text-muted">
+        Images and entries in Trash are not included.
+      </Typography>
+      <Card className="border-0 bg-primary/10">
+        <Typography className="font-semibold">joti-work-history.csv</Typography>
+      </Card>
+      <Typography variant="caption" className="text-muted">
+        Exported files contain private journal text. Choose where to save or
+        share them.
+      </Typography>
       {message && <Feedback loading={busy} message={message} />}
       {error && <Feedback error message={error} />}
-      <Button
-        title={error ? 'Retry export' : 'Export CSV'}
-        icon="download"
-        className="w-full"
-        loading={busy}
-        onPress={() => setChoose(true)}
-      />
       {choose && (
         <ChoiceSheet title="Save CSV" onClose={() => setChoose(false)}>
           <Typography variant="lead">joti-work-history.csv</Typography>

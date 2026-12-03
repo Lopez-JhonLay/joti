@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ActivityIndicator } from 'react-native';
-import { PlaceholderScreen } from '@/components/ui/placeholder-screen';
+import { ActivityIndicator, View } from 'react-native';
+import { ScreenFrame } from '@/components/ui/screen-frame';
 import { Button } from '@/components/ui/button';
 import { Typography } from '@/components/ui/typography';
 import { useAuthSession } from '@/lib/auth-session';
@@ -31,27 +31,31 @@ export default function AuthCallbackScreen() {
   }, [convexAuthCode, convexAuthError, finishSignIn]);
 
   return (
-    <PlaceholderScreen
-      title="Signing in"
-      description="Finishing your secure Google sign-in."
-    >
-      {!finished && !error && (
-        <ActivityIndicator
-          accessibilityLabel="Finishing sign-in"
-          color={colors.primary}
-        />
-      )}
-      {error && (
-        <Typography accessibilityRole="alert" className="text-danger">
-          {error}
-        </Typography>
-      )}
+    <ScreenFrame title="Signing in">
+      <View className="flex-1 items-center justify-center gap-4">
+        {!finished && !error && (
+          <ActivityIndicator
+            accessibilityLabel="Finishing sign-in"
+            color={colors.primary}
+          />
+        )}
+        {error && (
+          <Typography accessibilityRole="alert" className="text-danger">
+            {error}
+          </Typography>
+        )}
+        {!error && (
+          <Typography className="text-center text-muted">
+            Finishing your secure Google sign-in.
+          </Typography>
+        )}
+      </View>
       {(finished || error) && (
         <Button
           title="Back to sign in"
           onPress={() => router.replace('/sign-in')}
         />
       )}
-    </PlaceholderScreen>
+    </ScreenFrame>
   );
 }

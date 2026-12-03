@@ -90,6 +90,15 @@ jest.mock('convex/react', () => ({
       .requireActual<typeof import('react')>('react')
       .useSyncExternalStore(mockStore.subscribe, mockStore.getSnapshot);
     if (args === 'skip') return undefined;
+    if (mockGetFunctionName(ref) === 'history:dashboard')
+      return {
+        hasCompany: true,
+        total: 0,
+        draft: null,
+        moreDrafts: false,
+        recent: [],
+        context: null,
+      };
     if (mockGetFunctionName(ref) === 'projects:general') return mockGeneral;
     if (
       mockGetFunctionName(ref) === 'projects:get' &&
@@ -338,9 +347,7 @@ test('General is pinned in company details and its detail route has no edit/arch
 
 test('Add Entry selects General and autosaves a real draft before leaving', async () => {
   await renderRouter(routes, { initialUrl: '/' });
-  await fireEvent.press(
-    screen.getAllByRole('button', { name: 'Add Entry' })[0],
-  );
+  await fireEvent.press(screen.getByRole('button', { name: 'Add Entry' }));
   await waitFor(() => expect(screen).toHavePathname('/add-entry'));
   await fireEvent.press(screen.getByRole('button', { name: 'Company' }));
   await fireEvent.press(screen.getByRole('radio', { name: 'Acme' }));

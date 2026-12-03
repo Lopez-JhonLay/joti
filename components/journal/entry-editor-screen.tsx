@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Keyboard, View } from 'react-native';
+import { Alert, Image, Keyboard, View } from 'react-native';
 import { router, usePreventRemove } from 'expo-router';
 import { useConvex, useQuery } from 'convex/react';
 import { api } from '@/convex/_generated/api';
@@ -36,10 +36,12 @@ function Editor({
     initial,
   );
   const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState(0);
   const [evidenceBusy, setEvidenceBusy] = useState(false);
   const actionLock = useRef(false);
   const [discarding, setDiscarding] = useState(false);
   const [allowLeave, setAllowLeave] = useState(false);
+  const [leaveAction, setLeaveAction] = useState<(() => void) | null>(null);
   const [exitEntry, setExitEntry] = useState<Id<'entries'> | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const { state, queue, change, connected } = useEntryAutosave(initial);
@@ -52,24 +54,8 @@ function Editor({
       !state.finished &&
       (evidenceBusy || queue.dirty || state.phase === 'saving' || busy),
     ({ repeat }) => {
-      Alert.alert(
-        'Leave with unsaved changes?',
-        state.phase === 'saving'
-          ? 'A save is in progress and may still finish after you leave. Stay to confirm it.'
-          : 'Your latest changes have not been saved. Keep editing or leave without them.',
-        [
-          { text: 'Keep editing', style: 'cancel' },
-          {
-            text: 'Leave',
-            style: 'destructive',
-            onPress: () => {
-              setAllowLeave(true);
-              queue.dispose();
-              repeat();
-            },
-          },
-        ],
-      );
+      Keyboard.dismiss();
+      setLeaveAction(() => repeat);
     },
   );
   useEffect(() => {
@@ -113,7 +99,9 @@ function Editor({
   return (
     <ScreenFrame
       title={initial ? 'Edit entry' : 'New entry'}
+      subtitle={`Step ${step + 1} of 3 · ${['Task details', 'Impact', 'Notes & evidence'][step]}`}
       onBack={closeEntryEditor}
+      backIcon="x"
       busy={busy}
       busyLabel="Saving entry"
       actions={
@@ -125,7 +113,9 @@ function Editor({
                   ? 'danger'
                   : state.phase === 'dirty'
                     ? 'warning'
-                    : 'info'
+                    : state.phase === 'saved'
+                      ? 'success'
+                      : 'info'
               }
               label={
                 state.phase === 'saving'
@@ -194,6 +184,7 @@ function Editor({
         </View>
       )}
       <EntryForm
+        onStepChange={setStep}
         evidence={
           state.entry ? (
             <Evidence
@@ -221,6 +212,63 @@ function Editor({
         }}
         onDiscard={() => setDiscarding(true)}
       />
+      {leaveAction && (
+        <ChoiceSheet
+          title="Leave with unsaved changes?"
+          onClose={() => setLeaveAction(null)}
+        >
+          <View className="flex-row items-center gap-3">
+            {state.phase === 'failed' && (
+              <Image
+                source={require('@/assets/mascot/joti-2d/joti-retry.png')}
+                style={{ width: 56, height: 64 }}
+                resizeMode="contain"
+                accessible={false}
+              />
+            )}
+            <Typography className="flex-1">
+              {state.phase === 'saving'
+                ? 'A save is in progress and may still finish after you leave. Stay to confirm it.'
+                : evidenceBusy
+                  ? 'Leaving may interrupt your evidence upload.'
+                  : 'Your latest changes have not been saved.'}
+            </Typography>
+          </View>
+          {state.entry && (
+            <Typography variant="caption" className="text-muted">
+              Last saved {new Date(state.entry.updatedAt).toLocaleString()}
+            </Typography>
+          )}
+          {state.phase === 'failed' && (
+            <Button
+              title="Retry save"
+              className="min-h-[56px] w-full"
+              disabled={!connected || busy}
+              onPress={() => {
+                setLeaveAction(null);
+                void action('retry');
+              }}
+            />
+          )}
+          <Button
+            title="Keep editing"
+            className="min-h-[56px] w-full"
+            variant="secondary"
+            onPress={() => setLeaveAction(null)}
+          />
+          <Button
+            title="Leave"
+            className="min-h-[56px] w-full"
+            variant="danger-soft"
+            onPress={() => {
+              setLeaveAction(null);
+              setAllowLeave(true);
+              queue.dispose();
+              leaveAction();
+            }}
+          />
+        </ChoiceSheet>
+      )}
       {discarding && (
         <ChoiceSheet
           title="Discard draft?"

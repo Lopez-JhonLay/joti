@@ -74,7 +74,10 @@ export default function TabsLayout() {
         name="companies"
         options={{ title: 'Companies', headerShown: false }}
       />
-      <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
+      <Tabs.Screen
+        name="settings"
+        options={{ title: 'Settings', headerShown: false }}
+      />
     </Tabs>
   );
 }

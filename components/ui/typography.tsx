@@ -2,11 +2,11 @@ import { Text } from 'react-native';
 import type { TextProps } from 'react-native';
 
 const variants = {
-  display: 'font-bold text-heading sm:text-display text-foreground',
-  heading: 'font-bold text-title sm:text-heading text-foreground',
+  display: 'font-bold text-display text-foreground',
+  heading: 'font-bold text-heading text-foreground',
   title: 'font-semibold text-title text-foreground',
   body: 'font-sans text-body text-foreground',
-  lead: 'font-sans text-lead text-muted',
+  lead: 'font-semibold text-lead text-foreground',
   label: 'font-semibold text-label text-foreground',
   caption: 'font-medium text-caption text-muted',
 };

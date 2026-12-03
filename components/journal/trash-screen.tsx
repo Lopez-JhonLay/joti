@@ -13,6 +13,9 @@ import { Typography } from '@/components/ui/typography';
 import { useAuthSession } from '@/lib/auth-session';
 import { useNavigationPreview } from '@/lib/navigation-preview';
 import { requestErrorMessage } from '@/lib/request-errors';
+import { Card, FieldPair } from '@/components/ui/layout';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { AnimatedIcon } from '@/components/ui/animated-icon';
 
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 function back() {
@@ -63,10 +66,22 @@ function PrivateTrash() {
   }
   return (
     <ScreenFrame title="Trash" onBack={back}>
-      <Typography className="text-muted">
-        Deleted entries are kept for 30 days. Restoring keeps their original
-        company and project.
-      </Typography>
+      <Card className="flex-row items-center border-0 bg-warning/15">
+        <View className="h-10 w-10 items-center justify-center rounded-full bg-surface">
+          <AnimatedIcon name="clock" />
+        </View>
+        <Typography className="flex-1">
+          Deleted entries and their images stay here for 30 days. Restoring
+          keeps the original company and project.
+        </Typography>
+      </Card>
+      {!!results.length && (
+        <Typography variant="title">
+          {results.length}
+          {status !== 'Exhausted' ? '+' : ''}{' '}
+          {results.length === 1 ? 'entry' : 'entries'}
+        </Typography>
+      )}
       {status === 'LoadingFirstPage' && (
         <Feedback loading message="Loading Trash…" />
       )}
@@ -75,44 +90,70 @@ function PrivateTrash() {
       )}
       {message && <Feedback message={message} />}
       {error && !selected && <Feedback error message={error} />}
-      {results.map((entry) => {
-        const expired =
-          !!entry.purgeRequested ||
-          (entry.deletedAt ?? 0) + RETENTION_MS <= now;
-        return (
-          <View key={entry._id} className="gap-2 border-t border-border pt-4">
-            <Typography variant="lead">
-              {entry.task || 'Untitled draft'}
-            </Typography>
-            <Typography variant="caption" className="text-muted">
-              Deleted {new Date(entry.deletedAt!).toLocaleDateString()} ·{' '}
-              {entry.status === 'draft' ? 'Draft' : 'Completed'}
-            </Typography>
-            <Typography variant="caption" className="text-muted">
-              {expired
-                ? 'Retention ended; awaiting cleanup.'
-                : `Available until ${new Date(entry.deletedAt! + RETENTION_MS).toLocaleDateString()}`}
-            </Typography>
-            <View className="flex-row flex-wrap gap-3">
-              <Button
-                title="Restore"
-                disabled={busy || expired}
-                onPress={() => void perform(entry, false)}
+      <View className="gap-3">
+        {results.map((entry) => {
+          const daysLeft = Math.max(
+            0,
+            Math.ceil(
+              ((entry.deletedAt ?? 0) + RETENTION_MS - now) /
+                (24 * 60 * 60 * 1000),
+            ),
+          );
+          const expired =
+            !!entry.purgeRequested ||
+            (entry.deletedAt ?? 0) + RETENTION_MS <= now;
+          return (
+            <Card key={entry._id} className="gap-3">
+              <View className="flex-row flex-wrap items-center justify-between gap-2">
+                <Typography variant="lead" className="shrink">
+                  {entry.task || 'Untitled draft'}
+                </Typography>
+                <StatusBadge
+                  label={
+                    expired
+                      ? 'Retention ended'
+                      : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`
+                  }
+                  tone={expired || daysLeft <= 3 ? 'danger' : 'neutral'}
+                />
+              </View>
+              <Typography variant="caption" className="text-muted">
+                Deleted {new Date(entry.deletedAt!).toLocaleDateString()} ·{' '}
+                {entry.status === 'draft' ? 'Draft' : 'Completed'}
+              </Typography>
+              <FieldPair
+                first={
+                  <Button
+                    title="Restore"
+                    className="w-full"
+                    icon="rotate-ccw"
+                    disabled={busy || expired}
+                    onPress={() => void perform(entry, false)}
+                  />
+                }
+                second={
+                  <Button
+                    title="Delete permanently"
+                    className="w-full"
+                    icon="trash-2"
+                    variant="danger-soft"
+                    disabled={busy || !!entry.purgeRequested}
+                    onPress={() => {
+                      setError(null);
+                      setSelected(entry);
+                    }}
+                  />
+                }
               />
-              <Button
-                title="Delete permanently"
-                icon="trash-2"
-                variant="secondary"
-                disabled={busy || !!entry.purgeRequested}
-                onPress={() => {
-                  setError(null);
-                  setSelected(entry);
-                }}
-              />
-            </View>
-          </View>
-        );
-      })}
+            </Card>
+          );
+        })}
+      </View>
+      {!!results.length && (
+        <Typography variant="caption">
+          You’ll be asked to confirm before anything is deleted forever.
+        </Typography>
+      )}
       {status === 'CanLoadMore' && (
         <Button
           title="Load more"

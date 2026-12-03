@@ -16,6 +16,7 @@ import { Feedback } from '@/components/ui/feedback';
 import { FormField } from '@/components/ui/form-field';
 import { Typography } from '@/components/ui/typography';
 import { ProjectStatusSelector } from './project-status-selector';
+import { ScreenFooter } from '@/components/ui/screen-footer';
 
 export function ProjectForm({
   companyName,
@@ -158,29 +159,32 @@ export function ProjectForm({
           />
         </View>
       )}
-      <View className="mt-auto gap-3 pt-8">
-        {!isWebSocketConnected && (
-          <Feedback message="You’re offline. Reconnect to save changes." />
-        )}
-        {error && <Feedback error message={error} />}
-        {isSubmitting && (
-          <Feedback message="Saving project… Keep this screen open until saving finishes." />
-        )}
-        {savedId && <Feedback message="Project saved." />}
-        <Button
-          title={
-            error
-              ? 'Retry save'
-              : initialValues
-                ? 'Save changes'
-                : 'Save project'
-          }
-          className="w-full"
-          loading={isSubmitting}
-          disabled={!isWebSocketConnected || !!savedId}
-          onPress={() => void handleSubmit(submit)()}
-        />
-      </View>
+      <ScreenFooter>
+        <View className="gap-3">
+          {!isWebSocketConnected && (
+            <Feedback message="You’re offline. Reconnect to save changes." />
+          )}
+          {error && <Feedback error message={error} />}
+          {isSubmitting && (
+            <Feedback message="Saving project… Keep this screen open until saving finishes." />
+          )}
+          {savedId && <Feedback message="Project saved." />}
+          <Button
+            title={
+              error
+                ? 'Retry save'
+                : initialValues
+                  ? 'Save changes'
+                  : 'Save project'
+            }
+            className="min-h-[56px] w-full"
+            icon="check"
+            loading={isSubmitting}
+            disabled={!isWebSocketConnected || !!savedId}
+            onPress={() => void handleSubmit(submit)()}
+          />
+        </View>
+      </ScreenFooter>
     </View>
   );
 }

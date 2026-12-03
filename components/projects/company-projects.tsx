@@ -29,10 +29,15 @@ function ProjectRow({ project }: { project: Doc<'projects'> }) {
           params: { projectId: project._id },
         })
       }
-      className="min-h-touch flex-row items-center gap-3 border-b border-border py-4 active:bg-elevated"
+      className="min-h-touch flex-row items-center gap-3 rounded-card border border-border bg-surface py-4 active:bg-elevated"
     >
       {({ pressed }) => (
         <>
+          <View className="h-12 w-12 items-center justify-center rounded-card bg-elevated">
+            <AnimatedIcon
+              name={project.isGeneral ? 'notebook-pen' : 'folder'}
+            />
+          </View>
           <View className="flex-1 gap-1">
             <Typography className="font-semibold">{project.name}</Typography>
             <Typography variant="caption">
@@ -71,6 +76,7 @@ export function CompanyProjects({ companyId }: { companyId: Id<'companies'> }) {
         </Typography>
         <Button
           title="Add project"
+          variant="ghost"
           icon="plus"
           onPress={() =>
             router.push({
@@ -81,7 +87,7 @@ export function CompanyProjects({ companyId }: { companyId: Id<'companies'> }) {
         />
       </View>
       <ProjectStatusSelector value={filter} onChange={setFilter} includeAll />
-      <View className="border-t border-border">
+      <View className="gap-3">
         {filter !== 'archived' &&
           (general ? (
             <ProjectRow project={general} />

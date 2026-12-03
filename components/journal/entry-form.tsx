@@ -2,12 +2,16 @@ import type { ReactNode } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useCallback, useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Animated, Pressable, View } from 'react-native';
+import { Animated, Pressable, View, useWindowDimensions } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { DateField } from '@/components/ui/date-field';
 import { FormField } from '@/components/ui/form-field';
 import { Typography } from '@/components/ui/typography';
 import { Feedback } from '@/components/ui/feedback';
+import { Card } from '@/components/ui/layout';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { ScreenFooter } from '@/components/ui/screen-footer';
+import { AnimatedIcon } from '@/components/ui/animated-icon';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import {
   EMPTY_ENTRY,
@@ -34,8 +38,10 @@ type Props = {
   onComplete: (values: EntryFormValues) => void;
   onDone: () => void;
   onDiscard: () => void;
+  onStepChange?: (step: number) => void;
 };
 const steps = ['Task details', 'Impact', 'Notes and evidence'];
+const stepLabels = ['Task', 'Impact', 'Notes'];
 const textFields = {
   task: ['Task title', 200],
   whatIDid: ['What I did', 20000],
@@ -58,14 +64,14 @@ export function EntryForm({
   onComplete,
   onDone,
   onDiscard,
+  onStepChange,
 }: Props) {
   const [step, setStep] = useState(0);
+  const { width, fontScale } = useWindowDimensions();
+  const stackActions = width < 360 || fontScale > 1.2;
+  useEffect(() => onStepChange?.(step), [step, onStepChange]);
   const [organization, setOrganization] = useState(initialOrganization);
   const [organizationError, setOrganizationError] = useState(false);
-  const [labels, setLabels] = useState<{
-    company: string;
-    project: string;
-  } | null>(null);
   const handleOrganization = useCallback(
     (value: EntryOrganization | null) => {
       setOrganization(value ?? undefined);
@@ -84,6 +90,8 @@ export function EntryForm({
     defaultValues: { ...EMPTY_ENTRY, ...initialValues },
   });
   const values = useWatch({ control });
+  const ready =
+    !!organization && entryCompletedSchema.safeParse(values).success;
   useEffect(() => {
     onChange(getValues());
   }, [values, getValues, onChange]);
@@ -116,7 +124,14 @@ export function EntryForm({
             onChangeText={field.onChange}
             onBlur={field.onBlur}
             ref={field.ref}
-            multiline={name !== 'task'}
+            multiline={name !== 'task' && name !== 'impactMetrics'}
+            style={
+              name === 'whatIDid'
+                ? { minHeight: 120 }
+                : name === 'notesAndPraise'
+                  ? { minHeight: 100 }
+                  : undefined
+            }
             textAlignVertical="top"
             maxLength={maxLength}
             editable={!busy}
@@ -164,43 +179,49 @@ export function EntryForm({
             accessibilityRole="button"
             accessibilityLabel={`${index + 1}. ${label}`}
             accessibilityState={{ selected: step === index }}
-            className="min-h-touch flex-1 justify-center"
+            className="min-h-touch flex-1 justify-center gap-1"
             disabled={busy || evidencePending}
             onPress={() => setStep(index)}
           >
             <View
-              className={`h-1 rounded-full ${index <= step ? 'bg-primary' : 'bg-border'}`}
+              className={`h-[6px] rounded-full ${index <= step ? 'bg-primary' : 'bg-border'}`}
             />
+            <Typography
+              variant="caption"
+              className={step === index ? 'font-semibold' : 'text-muted'}
+            >
+              {index + 1} · {stepLabels[index]}
+            </Typography>
           </Pressable>
         ))}
       </View>
       <Animated.View style={{ opacity }} className="gap-4">
-        <Typography variant="title">{steps[step]}</Typography>
         <View
           style={{ display: step === 0 ? 'flex' : 'none' }}
           className="gap-4"
           pointerEvents={busy ? 'none' : 'auto'}
         >
-          <Controller
-            name="date"
-            control={control}
-            render={({ field }) => (
-              <DateField
-                label="Work date"
-                required
-                value={field.value}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
-                error={errors.date?.message}
-                disabled={busy}
-              />
-            )}
-          />
           <EntryOrganizationSelector
             initialSelection={initialOrganization}
             preserveArchived={existing}
             onChange={handleOrganization}
-            onLabelsChange={setLabels}
+            dateField={
+              <Controller
+                name="date"
+                control={control}
+                render={({ field }) => (
+                  <DateField
+                    label="Work date"
+                    required
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    error={errors.date?.message}
+                    disabled={busy}
+                  />
+                )}
+              />
+            }
           />
           {organizationError && (
             <Feedback error message="Choose a company and project." />
@@ -221,12 +242,14 @@ export function EntryForm({
                     (category) => {
                       const selected = field.value?.includes(category);
                       return (
-                        <Button
+                        <Pressable
                           key={category}
-                          title={category[0].toUpperCase() + category.slice(1)}
+                          className={`min-h-[80px] min-w-[96px] flex-1 gap-2 rounded-card border p-3 ${selected ? 'border-primary bg-primary/10' : 'border-border bg-surface'}`}
+                          accessibilityLabel={
+                            category[0].toUpperCase() + category.slice(1)
+                          }
                           accessibilityRole="checkbox"
                           accessibilityState={{ checked: selected }}
-                          variant={selected ? 'primary' : 'secondary'}
                           disabled={busy}
                           onPress={() =>
                             field.onChange(
@@ -237,7 +260,25 @@ export function EntryForm({
                                 : [...(field.value ?? []), category],
                             )
                           }
-                        />
+                        >
+                          <View className="flex-row items-center justify-between">
+                            <AnimatedIcon
+                              name={
+                                category === 'technical'
+                                  ? 'code'
+                                  : category === 'business'
+                                    ? 'trending-up'
+                                    : 'heart'
+                              }
+                            />
+                            {selected && (
+                              <AnimatedIcon name="check" size={18} />
+                            )}
+                          </View>
+                          <Typography variant="label">
+                            {category[0].toUpperCase() + category.slice(1)}
+                          </Typography>
+                        </Pressable>
                       );
                     },
                   )}
@@ -250,11 +291,13 @@ export function EntryForm({
               name="impactStatus"
               control={control}
               render={({ field }) => (
-                <View className="flex-row flex-wrap gap-2">
+                <View className="flex-row flex-wrap gap-1 rounded-pill border border-border bg-surface p-1">
                   {(['pending', 'known', 'not_measurable'] as const).map(
                     (status) => (
                       <Button
                         key={status}
+                        className="min-w-[80px] flex-1 border-transparent px-2"
+                        style={{ paddingHorizontal: 6 }}
                         title={
                           status === 'not_measurable'
                             ? 'Not measurable'
@@ -287,61 +330,96 @@ export function EntryForm({
                 images.
               </Typography>
             )}
-            <Typography variant="title">Review</Typography>
-            <Typography>Date: {values.date || 'Not set'}</Typography>
-            <Typography>Task: {values.task || 'Untitled draft'}</Typography>
-            <Typography>
-              {values.whatIDid || 'Work description not set'}
-            </Typography>
-            <Typography>
-              Impact: {values.impactStatus?.replaceAll('_', ' ') ?? 'pending'}
-            </Typography>
-            <Typography>
-              Company: {labels?.company ?? 'Not selected'}
-            </Typography>
-            <Typography>
-              Project: {labels?.project ?? 'Not selected'}
-            </Typography>
+            <Card className="gap-3">
+              <Typography variant="lead">Ready to complete</Typography>
+              <View className="flex-row flex-wrap gap-3">
+                {[
+                  ['Date', !!values.date],
+                  ['Company & project', !!organization],
+                  ['Task title', !!values.task?.trim()],
+                  ['What I did', !!values.whatIDid?.trim()],
+                ].map(([label, valid]) => (
+                  <View
+                    key={String(label)}
+                    className="min-w-[44%] flex-1 flex-row items-center gap-2"
+                  >
+                    <View
+                      className={`h-6 w-6 items-center justify-center rounded-full ${valid ? 'bg-success/15' : 'bg-elevated'}`}
+                    >
+                      <AnimatedIcon
+                        name={valid ? 'check' : 'minus'}
+                        size={16}
+                      />
+                    </View>
+                    <Typography className="shrink">{label}</Typography>
+                  </View>
+                ))}
+              </View>
+              {!ready && (
+                <StatusBadge label="Required details missing" tone="warning" />
+              )}
+            </Card>
+            {!completed && (
+              <Button
+                title="Discard draft"
+                icon="trash-2"
+                variant="ghost"
+                disabled={busy || evidencePending}
+                onPress={onDiscard}
+              />
+            )}
           </>
         )}
       </Animated.View>
-      <View className="mt-auto gap-3 pt-4">
-        <View className="flex-row gap-3">
+      <ScreenFooter>
+        <View className="flex-row flex-wrap items-center gap-3">
           {step > 0 && (
             <Button
               title="Previous"
-              className="flex-1"
+              icon="arrow-left"
+              iconOnly
               variant="secondary"
               disabled={busy || evidencePending}
               onPress={() => setStep(step - 1)}
             />
           )}
-          {!completed && (
+          {!completed && step === 0 && (
             <Button
-              title="Discard"
-              variant="danger-soft"
-              className="flex-1"
+              title="Save draft"
+              variant="secondary"
+              className={`min-h-[56px] ${stackActions ? 'grow' : ''}`}
               disabled={busy || evidencePending}
-              onPress={onDiscard}
+              onPress={onDone}
+            />
+          )}
+          {!completed && step === 2 && (
+            <Button
+              title="Keep draft"
+              className="min-h-[56px]"
+              variant="secondary"
+              disabled={busy || evidencePending}
+              onPress={onDone}
             />
           )}
           {step < 2 ? (
             <Button
-              title="Next"
-              className="flex-1"
+              title={step === 0 ? 'Next: Impact' : 'Next: Notes'}
+              accessibilityLabel="Next"
+              className={`min-h-[56px] ${stackActions && fontScale > 1.2 ? 'w-full' : 'flex-1'}`}
               disabled={busy || evidencePending}
               onPress={() => setStep(step + 1)}
             />
           ) : (
             <Button
               title={completed ? 'Done' : 'Complete'}
-              className="flex-1"
+              icon="check"
+              className={`min-h-[56px] ${stackActions ? 'w-full' : 'flex-1'}`}
               disabled={busy || evidencePending}
               onPress={finish}
             />
           )}
         </View>
-      </View>
+      </ScreenFooter>
     </View>
   );
 }

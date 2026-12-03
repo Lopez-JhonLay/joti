@@ -30,14 +30,18 @@ export function EntriesScreen() {
       >
         {isAuthenticated && !isPreview ? (
           <>
-            <View className="flex-row gap-3">
+            <View className="flex-row flex-wrap gap-2 rounded-card border border-border bg-elevated p-2">
               <Button
                 title="All entries"
+                className="grow"
+                accessibilityState={{ selected: !draftsOnly }}
                 variant={draftsOnly ? 'secondary' : 'primary'}
                 onPress={() => setDraftsOnly(false)}
               />
               <Button
                 title="Drafts"
+                className="grow"
+                accessibilityState={{ selected: draftsOnly }}
                 variant={draftsOnly ? 'primary' : 'secondary'}
                 onPress={() => setDraftsOnly(true)}
               />

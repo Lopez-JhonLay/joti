@@ -153,7 +153,7 @@ test('the list distinguishes loading, empty records, and paginated companies', a
   await view.rerender(<CompanyScreen mode="list" />);
   expect(screen.getByText('Add your first company.')).toBeTruthy();
   expect(screen.getAllByRole('button', { name: 'Add company' })).toHaveLength(
-    1,
+    2,
   );
   mockResults = [company];
   mockStatus = 'CanLoadMore';

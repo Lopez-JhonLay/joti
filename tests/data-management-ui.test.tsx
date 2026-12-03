@@ -93,11 +93,15 @@ test('Trash loads three more, restores saved revision and confirms permanent del
       screen.getByText('Entry restored. Find it in History.'),
     ).toBeTruthy(),
   );
-  await fireEvent.press(screen.getByRole('button', { name: 'Delete permanently' }));
+  await fireEvent.press(
+    screen.getByRole('button', { name: 'Delete permanently' }),
+  );
   expect(mockRemove).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
   expect(mockRemove).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByRole('button', { name: 'Delete permanently' }));
+  await fireEvent.press(
+    screen.getByRole('button', { name: 'Delete permanently' }),
+  );
   await fireEvent.press(
     screen.getAllByRole('button', { name: 'Delete permanently' }).at(-1)!,
   );

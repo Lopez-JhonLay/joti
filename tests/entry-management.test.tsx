@@ -3,6 +3,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react-native';
 import { getFunctionName } from 'convex/server';
 import { router, usePreventRemove } from 'expo-router';
@@ -171,16 +172,13 @@ test('detail shows real organization, separate statuses, notes and editing', asy
     project,
   };
   await render(<EntryDetailScreen entryId={entryId} completed />, { wrapper });
-  expect(screen.getByText('Company: Employer')).toBeTruthy();
-  expect(screen.getByText('Project: General / Adhoc')).toBeTruthy();
+  expect(screen.getByText('Another moment worth remembering.')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'View entry' }));
+  expect(screen.getByText('Employer · General / Adhoc')).toBeTruthy();
   expect(screen.getByLabelText('Entry status: Completed')).toBeTruthy();
-  expect(screen.getByText('Impact status')).toBeTruthy();
+  expect(screen.getByText('Company impact')).toBeTruthy();
   expect(screen.getByText('Pending')).toBeTruthy();
-  expect(
-    screen.queryByText(
-      'Entry marked completed. Another moment worth remembering.',
-    ),
-  ).toBeNull();
+  expect(screen.queryByText('Another moment worth remembering.')).toBeNull();
   expect(screen.getByText('Thanks from support')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Edit entry' }));
   expect(router.push).toHaveBeenCalledWith('/entry/entry/edit');
@@ -267,11 +265,22 @@ test('completion navigates only after backend confirmation', async () => {
 });
 test('discard confirmation can be cancelled and only confirmed discard calls backend', async () => {
   await render(<EntryEditorScreen entryId={entryId} />, { wrapper });
-  await fireEvent.press(screen.getByRole('button', { name: 'Discard' }));
-  await fireEvent.press(screen.getByText('Keep draft'));
+  await fireEvent.press(
+    screen.getByRole('button', { name: '3. Notes and evidence' }),
+  );
+  await fireEvent.press(screen.getByRole('button', { name: 'Discard draft' }));
+  await fireEvent.press(
+    within(screen.getByTestId('choice-sheet')).getByRole('button', {
+      name: 'Keep draft',
+    }),
+  );
   expect(mockDiscard).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByRole('button', { name: 'Discard' }));
-  await fireEvent.press(screen.getAllByRole('button', { name: 'Discard' })[1]);
+  await fireEvent.press(screen.getByRole('button', { name: 'Discard draft' }));
+  await fireEvent.press(
+    within(screen.getByTestId('choice-sheet')).getByRole('button', {
+      name: 'Discard',
+    }),
+  );
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/entries'));
   expect(mockDiscard).toHaveBeenCalledTimes(1);
 });

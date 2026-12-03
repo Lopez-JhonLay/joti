@@ -1,17 +1,15 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useConvexConnectionState, useMutation, useQuery } from 'convex/react';
 import { api } from '@/convex/_generated/api';
 import type { Doc, Id } from '@/convex/_generated/dataModel';
 import { useAuthSession } from '@/lib/auth-session';
 import { useNavigationPreview } from '@/lib/navigation-preview';
-import { useTheme } from '@/lib/theme';
 import { requestErrorMessage } from '@/lib/request-errors';
-import { AnimatedIcon } from '@/components/ui/animated-icon';
 import { Button } from '@/components/ui/button';
 import { Feedback } from '@/components/ui/feedback';
-import { Divider, ROW_INSET_STYLE } from '@/components/ui/layout';
+import { Card } from '@/components/ui/layout';
 import { QueryBoundary } from '@/components/ui/query-boundary';
 import { ScreenFrame } from '@/components/ui/screen-frame';
 import { Typography } from '@/components/ui/typography';
@@ -170,7 +168,6 @@ function ProjectDetails({
 }) {
   const setStatus = useMutation(api.projects.setStatus);
   const { isWebSocketConnected } = useConvexConnectionState();
-  const { colors } = useTheme();
   const [targetStatus, setTargetStatus] = useState<
     Doc<'projects'>['status'] | null
   >(null);
@@ -199,38 +196,15 @@ function ProjectDetails({
   }
   return (
     <ScreenFrame
-      title={project.name}
+      title="Project"
       onBack={() => backFromProject(company._id)}
       actions={
-        <StatusBadge
-          label={
-            project.isGeneral ? 'Built in' : archived ? 'Archived' : 'Active'
-          }
-          tone={archived ? 'neutral' : 'info'}
-        />
-      }
-    >
-      <ConnectionNotice />
-      <View className="gap-3">
-        <Typography variant="label">{company.name}</Typography>
-        <Typography>
-          {project.description ?? 'No description added.'}
-        </Typography>
-      </View>
-      <Divider />
-      <View className="gap-3">
-        <Typography variant="title">Entries</Typography>
-        <EntryList key={project._id} projectId={project._id} />
-      </View>
-      {busy && <Feedback message="Updating project…" />}
-      {error && !targetStatus && <Feedback error message={error} />}
-      {!project.isGeneral && (
-        <View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Edit project"
-            style={ROW_INSET_STYLE}
-            accessibilityState={{ disabled: busy }}
+        !project.isGeneral && (
+          <Button
+            title="Edit project"
+            icon="pencil"
+            iconOnly
+            variant="secondary"
             disabled={busy}
             onPress={() =>
               router.push({
@@ -238,56 +212,57 @@ function ProjectDetails({
                 params: { projectId: project._id },
               })
             }
-            className={`min-h-touch flex-row items-center gap-3 border-b border-border py-3 active:bg-elevated ${busy ? 'opacity-50' : ''}`}
-          >
-            {({ pressed }) => (
-              <>
-                <AnimatedIcon name="pencil" active={pressed} />
-                <Typography className="flex-1">Edit project</Typography>
-                <AnimatedIcon name="chevron-right" size={20} active={pressed} />
-              </>
-            )}
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              archived ? 'Restore project' : 'Archive project'
+          />
+        )
+      }
+    >
+      <ConnectionNotice />
+      <Card className="gap-4 border-0 bg-primary/15 py-6">
+        <View className="flex-row flex-wrap gap-2">
+          <StatusBadge
+            label={
+              project.isGeneral ? 'Built in' : archived ? 'Archived' : 'Active'
             }
-            style={ROW_INSET_STYLE}
-            accessibilityState={{
-              disabled: busy || !isWebSocketConnected,
-              busy,
-            }}
+            tone={archived ? 'neutral' : 'info'}
+          />
+          <StatusBadge label={company.name} />
+        </View>
+        <Typography variant="heading" accessibilityRole="header">
+          {project.name}
+        </Typography>
+        <Typography>
+          {project.description ?? 'No description added.'}
+        </Typography>
+      </Card>
+      {busy && <Feedback message="Updating project…" />}
+      {error && !targetStatus && <Feedback error message={error} />}
+      {!project.isGeneral && (
+        <View className="gap-2">
+          <Button
+            title={archived ? 'Restore project' : 'Archive project'}
+            className="min-h-[56px] w-full"
+            icon="archive"
+            variant="secondary"
+            loading={busy}
             disabled={busy || !isWebSocketConnected}
             onPress={() => {
               setError(null);
               setTargetStatus(archived ? 'active' : 'archived');
             }}
-            className={`min-h-touch flex-row items-center gap-3 border-b border-border py-3 active:bg-elevated ${busy || !isWebSocketConnected ? 'opacity-50' : ''}`}
-          >
-            {({ pressed }) => (
-              <>
-                {busy ? (
-                  <ActivityIndicator color={colors.primary} />
-                ) : (
-                  <AnimatedIcon name="archive" active={pressed} />
-                )}
-                <View className="flex-1 gap-1">
-                  <Typography>
-                    {archived ? 'Restore project' : 'Archive project'}
-                  </Typography>
-                  <Typography variant="caption">
-                    {archived
-                      ? 'Move back to Active'
-                      : 'Preserves your work history'}
-                  </Typography>
-                </View>
-                <AnimatedIcon name="chevron-right" size={20} active={pressed} />
-              </>
-            )}
-          </Pressable>
+          />
+          <Typography variant="caption" className="text-muted">
+            {archived
+              ? 'Move back to Active'
+              : 'Archiving hides this project from new entries and preserves your work history.'}
+          </Typography>
         </View>
       )}
+      <View className="gap-3">
+        <Typography variant="title" accessibilityRole="header">
+          Entries
+        </Typography>
+        <EntryList key={project._id} projectId={project._id} />
+      </View>
       <ProjectArchiveSheet
         visible={targetStatus !== null}
         restoring={targetStatus === 'active'}

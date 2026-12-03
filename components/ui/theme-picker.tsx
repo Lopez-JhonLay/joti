@@ -1,37 +1,45 @@
 import { Button } from '@/components/ui/button';
-import { Card, ActionRow } from '@/components/ui/layout';
+import { View } from 'react-native';
+import { Card } from '@/components/ui/layout';
 import { Typography } from '@/components/ui/typography';
 import { useTheme } from '@/lib/theme';
 import type { ThemePreference } from '@/lib/theme';
-import type { AnimatedIconName } from '@/components/ui/animated-icon';
+import { AnimatedIcon } from '@/components/ui/animated-icon';
 
-const preferences: ThemePreference[] = ['system', 'light', 'dark'];
-const preferenceIcons: Record<ThemePreference, AnimatedIconName> = {
-  system: 'monitor',
-  light: 'sun',
-  dark: 'moon',
-};
+const preferences: ThemePreference[] = ['light', 'dark', 'system'];
 
 export function ThemePicker() {
   const { preference, setPreference } = useTheme();
   return (
-    <Card>
-      <Typography variant="label">Appearance</Typography>
-      <Typography className="text-muted">
-        Follow your phone or choose a theme for this session.
-      </Typography>
-      <ActionRow>
+    <Card className="flex-row flex-wrap items-center gap-3 p-4">
+      <View className="flex-row items-center gap-3">
+        <View className="h-10 w-10 items-center justify-center rounded-2xl bg-primary/10">
+          <AnimatedIcon name="moon" />
+        </View>
+        <View>
+          <Typography className="font-semibold">Theme</Typography>
+          <Typography variant="caption">
+            {preference === 'system'
+              ? 'Auto'
+              : preference === 'light'
+                ? 'Light'
+                : 'Dark'}
+          </Typography>
+        </View>
+      </View>
+      <View className="ml-auto flex-row rounded-pill bg-elevated p-1">
         {preferences.map((value) => (
           <Button
             key={value}
-            icon={preferenceIcons[value]}
             title={value[0].toUpperCase() + value.slice(1)}
-            variant={preference === value ? 'primary' : 'secondary'}
+            className="border-transparent px-2"
+            style={{ paddingHorizontal: 8 }}
+            variant={preference === value ? 'primary' : 'ghost'}
             accessibilityState={{ selected: preference === value }}
             onPress={() => setPreference(value)}
           />
         ))}
-      </ActionRow>
+      </View>
     </Card>
   );
 }

@@ -18,13 +18,14 @@ import { companyInitials, employmentDates } from '@/lib/company-presentation';
 import { layout } from '@/constants/design-tokens';
 import { AnimatedIcon } from '@/components/ui/animated-icon';
 import { Button } from '@/components/ui/button';
-import { Divider, ROW_INSET_STYLE } from '@/components/ui/layout';
+import { Card, ROW_INSET_STYLE } from '@/components/ui/layout';
 import { Typography } from '@/components/ui/typography';
 import { QueryBoundary } from '@/components/ui/query-boundary';
 import { Feedback } from '@/components/ui/feedback';
 import { CompanyForm } from './company-form';
 import { CompanyProjects } from '@/components/projects/company-projects';
 import { ScreenFrame } from '@/components/ui/screen-frame';
+import { StatusBadge } from '@/components/ui/status-badge';
 
 type CompanyScreenProps =
   | { mode: 'list' }
@@ -72,7 +73,19 @@ export function CompanyScreen(props: CompanyScreenProps) {
       }
     >
       {props.mode === 'list' ? (
-        <ScreenFrame title={title}>
+        <ScreenFrame
+          title={title}
+          subtitle="Your work history, in one place."
+          actions={
+            <Button
+              title="Add company"
+              icon="plus"
+              iconOnly
+              variant="secondary"
+              onPress={() => router.push('/company/new')}
+            />
+          }
+        >
           <ConnectionNotice />
           <CompanyList />
         </ScreenFrame>
@@ -117,33 +130,30 @@ function CompanyAvatar({
 
 function CompanyEmpty() {
   return (
-    <View className="flex-1 gap-6">
-      <Divider />
-      <View className="items-center gap-6 py-12">
-        <Image
-          source={require('@/assets/mascot/joti-2d/joti-organize.png')}
-          style={{
-            width: layout.spacing[16] * 3,
-            height: layout.spacing[16] * 3,
-          }}
-          resizeMode="contain"
-          accessible={false}
-        />
-        <Typography
-          variant="title"
-          accessibilityRole="header"
-          className="text-center"
-        >
-          Add your first company.
-        </Typography>
-        <Button
-          title="Add company"
-          icon="plus"
-          className="self-center"
-          onPress={() => router.push('/company/new')}
-        />
-      </View>
-    </View>
+    <Card className="items-center gap-6 py-8">
+      <Image
+        source={require('@/assets/mascot/joti-2d/joti-organize.png')}
+        style={{
+          width: layout.spacing[16] * 3,
+          height: layout.spacing[16] * 3,
+        }}
+        resizeMode="contain"
+        accessible={false}
+      />
+      <Typography
+        variant="title"
+        accessibilityRole="header"
+        className="text-center"
+      >
+        Add your first company.
+      </Typography>
+      <Button
+        title="Add company"
+        icon="plus"
+        className="self-center"
+        onPress={() => router.push('/company/new')}
+      />
+    </Card>
   );
 }
 
@@ -157,46 +167,88 @@ function CompanyList() {
   if (status === 'LoadingFirstPage')
     return <Feedback loading message="Loading your companies…" />;
   if (results.length === 0) return <CompanyEmpty />;
+  const current = results.filter(
+    (company) =>
+      company.startDate &&
+      !company.endDate &&
+      new Date(`${company.startDate}T00:00:00`) <= new Date(),
+  );
+  const other = results.filter((company) => !current.includes(company));
   return (
     <View className="gap-6">
+      {[
+        { label: 'Current', companies: current, featured: true },
+        {
+          label: current.length ? 'Previous' : 'Work history',
+          companies: other,
+          featured: false,
+        },
+      ]
+        .filter((group) => group.companies.length > 0)
+        .map((group) => (
+          <View key={group.label} className="gap-3">
+            {!group.featured && (
+              <Typography variant="title" accessibilityRole="header">
+                {group.label}
+              </Typography>
+            )}
+            {group.companies.map((company) => (
+              <Pressable
+                key={company._id}
+                accessibilityRole="button"
+                accessibilityLabel={`View ${company.name}`}
+                accessibilityHint="Opens company details."
+                style={group.featured ? undefined : ROW_INSET_STYLE}
+                onPress={() => router.push(companyLocation(company._id))}
+                className={`min-h-touch gap-4 rounded-[28px] active:bg-elevated ${group.featured ? 'border-0 bg-success/15 p-5' : 'flex-row items-center border border-border bg-surface py-5'}`}
+              >
+                {({ pressed }) => (
+                  <>
+                    {group.featured ? (
+                      <View className="flex-row items-center justify-between">
+                        <StatusBadge label="Current" tone="success" />
+                        <View className="h-10 w-10 items-center justify-center rounded-full bg-surface">
+                          <AnimatedIcon name="chevron-right" active={pressed} />
+                        </View>
+                      </View>
+                    ) : (
+                      <CompanyAvatar name={company.name} />
+                    )}
+                    <View
+                      className={group.featured ? 'gap-2 pb-2' : 'flex-1 gap-1'}
+                    >
+                      <Typography variant={group.featured ? 'heading' : 'lead'}>
+                        {company.name}
+                      </Typography>
+                      {!!company.jobTitle && (
+                        <Typography className="text-muted">
+                          {company.jobTitle}
+                        </Typography>
+                      )}
+                      <Typography variant="caption">
+                        {employmentDates(company)}
+                      </Typography>
+                    </View>
+                    {!group.featured && (
+                      <AnimatedIcon
+                        name="chevron-right"
+                        size={20}
+                        active={pressed}
+                      />
+                    )}
+                  </>
+                )}
+              </Pressable>
+            ))}
+          </View>
+        ))}
       <Button
-        title="Add company"
+        title="Add a company"
         icon="plus"
+        variant="secondary"
+        className="min-h-16 w-full border-dashed bg-transparent"
         onPress={() => router.push('/company/new')}
       />
-      <View className="border-t border-border">
-        {results.map((company) => (
-          <Pressable
-            key={company._id}
-            accessibilityRole="button"
-            accessibilityLabel={`View ${company.name}`}
-            accessibilityHint="Opens company details."
-            style={ROW_INSET_STYLE}
-            onPress={() => router.push(companyLocation(company._id))}
-            className="min-h-touch flex-row items-center gap-4 border-b border-border py-4 active:bg-elevated"
-          >
-            {({ pressed }) => (
-              <>
-                <CompanyAvatar name={company.name} />
-                <View className="flex-1 gap-1">
-                  <Typography className="font-semibold">
-                    {company.name}
-                  </Typography>
-                  {!!company.jobTitle && (
-                    <Typography className="text-muted">
-                      {company.jobTitle}
-                    </Typography>
-                  )}
-                  <Typography variant="caption">
-                    {employmentDates(company)}
-                  </Typography>
-                </View>
-                <AnimatedIcon name="chevron-right" size={20} active={pressed} />
-              </>
-            )}
-          </Pressable>
-        ))}
-      </View>
       {status === 'CanLoadMore' && (
         <Button
           title="Load more companies"
@@ -216,11 +268,37 @@ function CompanyList() {
 
 function CreateCompany() {
   const create = useMutation(api.companies.create);
+  const companies = usePaginatedQuery(
+    api.companies.list,
+    {},
+    { initialNumItems: 1 },
+  );
+  const firstCompany =
+    companies.status === 'Exhausted' && !companies.results.length;
   return (
-    <CompanyForm
-      onSave={(values) => create(values)}
-      onSaved={(id) => router.replace(companyLocation(id))}
-    />
+    <>
+      {firstCompany && (
+        <Card className="flex-row items-center border-0 bg-success/15">
+          <Image
+            source={require('@/assets/mascot/joti-2d/joti-organize.png')}
+            style={{ width: 68, height: 68 }}
+            resizeMode="contain"
+            accessible={false}
+          />
+          <View className="min-w-0 flex-1 gap-1">
+            <Typography variant="lead">Your first company</Typography>
+            <Typography className="text-muted">
+              Add where you work to organize your journal.
+            </Typography>
+          </View>
+        </Card>
+      )}
+      <CompanyForm
+        onSave={(values) => create(values)}
+        onSaved={(id) => router.replace(companyLocation(id))}
+        showGeneralNotice
+      />
+    </>
   );
 }
 
@@ -290,7 +368,7 @@ function CompanyDetails({ company }: { company: Doc<'companies'> }) {
 
   return (
     <ScreenFrame
-      title={company.name}
+      title="Company"
       onBack={backToCompanies}
       actions={
         <>
@@ -332,19 +410,26 @@ function CompanyDetails({ company }: { company: Doc<'companies'> }) {
         </>
       }
     >
-      <View className="flex-row items-center gap-4">
-        <CompanyAvatar name={company.name} large />
-        <View className="flex-1 gap-1">
+      <Card className="gap-4 border-0 bg-success/15 py-6">
+        <View className="gap-3">
+          <Typography variant="heading" accessibilityRole="header">
+            {company.name}
+          </Typography>
           <Typography>{company.jobTitle ?? 'Job title not added'}</Typography>
-          <Typography variant="caption">{employmentDates(company)}</Typography>
+          <View className="flex-row flex-wrap">
+            <StatusBadge label={employmentDates(company)} />
+          </View>
         </View>
-      </View>
-      <Divider />
+      </Card>
       {error && <Feedback error message={error} />}
       {deleting && <Feedback message="Deleting company…" />}
       <CompanyProjects companyId={company._id} />
-      <Typography variant="title">Entries</Typography>
-      <EntryList companyId={company._id} />
+      <View className="gap-3">
+        <Typography variant="title" accessibilityRole="header">
+          Entries
+        </Typography>
+        <EntryList companyId={company._id} />
+      </View>
     </ScreenFrame>
   );
 }

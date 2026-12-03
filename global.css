@@ -22,7 +22,7 @@
   }
 
   .surface-card {
-    @apply rounded-card border border-border bg-surface p-5 md:p-6;
+    @apply rounded-[28px] border border-border bg-surface p-5 md:p-6;
   }
 
   .action-row {
@@ -58,7 +58,7 @@
   }
 
   .form-input {
-    @apply min-h-touch rounded-card border bg-surface px-4 py-3 font-sans text-body text-foreground focus:border-focus;
+    @apply min-h-[52px] rounded-card border bg-surface px-4 py-3 font-sans text-body text-foreground focus:border-focus;
   }
 
   .divider {

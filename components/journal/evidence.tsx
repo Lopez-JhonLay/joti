@@ -207,50 +207,60 @@ export function Evidence({
   }
   return (
     <View className="gap-3">
-      <Typography variant="title">Evidence</Typography>
+      <Typography variant="label" accessibilityRole="header">
+        Evidence{attachments?.length ? ` · ${attachments.length}` : ''}
+      </Typography>
+      {editable && (
+        <View className="rounded-card border border-warning/20 bg-warning/10 p-4">
+          <Typography variant="label">Before you upload</Typography>
+          <Typography variant="caption" className="text-muted">
+            Keep out confidential company data, credentials, customer or
+            employee information, internal documents, and sensitive metrics.
+            JPEG, PNG, WebP · up to 5 MB each.
+          </Typography>
+        </View>
+      )}
       {attachments === undefined ? (
         <Feedback loading message="Loading evidence…" />
       ) : (
-        <View className="flex-row flex-wrap gap-3">
+        <View className="flex-row flex-wrap gap-2">
           {attachments.map((attachment) => (
             <Pressable
               key={attachment._id}
               accessibilityRole="button"
               accessibilityLabel={`Preview ${attachment.fileName}`}
+              className="w-[104px] items-center gap-2 rounded-card border border-border bg-primary/10 p-2 active:bg-elevated"
               onPress={() => setSelected(attachment)}
             >
               <PrivateImage attachment={attachment} />
+              <Typography variant="caption" numberOfLines={2}>
+                {attachment.fileName}
+              </Typography>
             </Pressable>
           ))}
-          {!attachments.length && (
+          {!editable && !attachments.length && (
             <Typography variant="caption">No images attached.</Typography>
           )}
+          {editable && (
+            <Button
+              title="Attach image"
+              icon="plus"
+              variant="secondary"
+              className="min-h-[104px] w-[104px] flex-col self-start rounded-card border-dashed bg-transparent"
+              disabled={disabled || busy || !!pending}
+              onPress={() =>
+                Alert.alert(
+                  'Before attaching evidence',
+                  'Only upload images you are allowed to keep. Check for confidential company data, credentials, personal information, and sensitive screenshots.',
+                  [
+                    { text: 'Cancel', style: 'cancel' },
+                    { text: 'Choose image', onPress: () => void pick() },
+                  ],
+                )
+              }
+            />
+          )}
         </View>
-      )}
-      {editable && (
-        <>
-          <Typography variant="caption">
-            Check that images contain no confidential company data, credentials,
-            customer or employee information, internal documents, or sensitive
-            metrics. JPEG, PNG, WebP · up to 5 MB each.
-          </Typography>
-          <Button
-            title="Attach image"
-            icon="plus"
-            variant="secondary"
-            disabled={disabled || busy || !!pending}
-            onPress={() =>
-              Alert.alert(
-                'Before attaching evidence',
-                'Only upload images you are allowed to keep. Check for confidential company data, credentials, personal information, and sensitive screenshots.',
-                [
-                  { text: 'Cancel', style: 'cancel' },
-                  { text: 'Choose image', onPress: () => void pick() },
-                ],
-              )
-            }
-          />
-        </>
       )}
       {busy && (
         <>

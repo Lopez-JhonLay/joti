@@ -68,7 +68,7 @@ export function DateField({
       >
         <Pressable
           accessibilityRole="button"
-          style={ROW_INSET_STYLE}
+          style={[ROW_INSET_STYLE, { paddingRight: 4 }]}
           accessibilityLabel={label}
           accessibilityValue={{ text: displayValue }}
           accessibilityHint={error ?? 'Opens the calendar to select a date.'}
@@ -80,7 +80,8 @@ export function DateField({
           {({ pressed }) => (
             <>
               <Typography
-                className={`shrink ${value ? 'text-foreground' : 'text-muted'}`}
+                variant="label"
+                className={`shrink font-sans ${value ? 'text-foreground' : 'text-muted'}`}
               >
                 {displayValue}
               </Typography>

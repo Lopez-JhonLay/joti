@@ -104,10 +104,10 @@ test('Home shows compact live drafts, recent work, count and navigation', async 
     context: entry,
   });
   await render(<DashboardScreen />, { wrapper });
-  expect(
-    screen.getByText('12 completed entries · Northstar / Atlas'),
-  ).toBeTruthy();
-  expect(screen.getByText('Drafts')).toBeTruthy();
+  expect(screen.getByText('12 notes')).toBeTruthy();
+  expect(screen.getByText('Recent company')).toBeTruthy();
+  expect(screen.getByText('Recent project')).toBeTruthy();
+  expect(screen.getByText('Unfinished drafts')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'View drafts' }));
   expect(router.push).toHaveBeenCalledWith({
     pathname: '/history',

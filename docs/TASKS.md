@@ -34,9 +34,9 @@ This document tracks the development of **Joti**, a private work journal for doc
 | 5. Data Management         | In Progress |
 | 6. Testing & Release       | Not Started |
 
-**Current Phase:** Phase 5 implemented. Full regression and physical-phone acceptance remain pending.
+**Current Phase:** Phase 5 implemented. Full automated regression passed; physical-phone acceptance remains pending.
 
-**Current Task:** 5.4 Testing. Focused coverage is in place, with full regression verification pending.
+**Current Task:** 5.4 Testing. Automated checks passed; physical-phone acceptance of the updated layouts and native handoffs remains pending.
 
 **Overall Status:** In Progress. Phases 1 through 5 are implemented. Phone acceptance remains separate.
 
@@ -448,7 +448,7 @@ Implementation and automated acceptance are complete; physical-phone acceptance 
 - **5.1 Trash & Recovery.** Entries disappear from normal views when moved to Trash. Owners can restore entries for 30 days or confirm permanent deletion. Hourly Convex cleanup removes expired entries and their images. Restoration preserves the original company and project.
 - **5.2 CSV Export.** Settings exports drafts and completed entries with their organization names, work, impact, and notes. Trash and images are excluded. Android supports saving to a selected folder or sharing a CSV file. Empty exports create no file.
 - **5.3 Session Management.** Convex enforces seven days without a successful token refresh and a 30-day maximum lifetime. The expiry screen prompts users to sign in again. The editor attempts to finish autosave before backgrounding, and acknowledged work remains available after reauthentication.
-- **5.4 Testing.** Focused coverage exercises Trash retention and scheduled cleanup, ownership, CSV escaping and Android handoff, and server session expiry. The development deployment, anonymous-access smoke check, and Android bundle export passed. Full regression verification remains pending after a timeout in the History filter UI test.
+- **5.4 Testing.** Coverage exercises Trash retention and scheduled cleanup, ownership, CSV escaping and Android handoff, and server session expiry. The development deployment and anonymous-access smoke check previously passed. Full regression, including the formerly timing-out History filter test, and the Android bundle export passed during the 2026-12-03 layout correction. Physical-phone handoffs remain unverified.
 
 **Phone review pending.** Rebuild with `npm run build:android -- --device` for the native CSV modules. Check Settings, Trash, confirmation sheets, and the expiry screen in both themes and at enlarged text sizes. Verify restoring an entry with evidence, saving and sharing CSV on Android, and returning to sign-in after session expiry. Use `npm run start:dev` for later sessions.
 
@@ -562,6 +562,42 @@ Add new blockers only when they affect implementation.
 ## 4. Progress Log
 
 Update after completing meaningful tasks or milestones.
+
+### Updated screen layouts
+
+#### 2026-12-03: Reference fidelity correction
+
+The user rejected the first pass as visually too close to the old layouts. Re-reviewed all 20 updated reference images and corrected the underlying component composition, rather than treating the earlier passing tests as visual acceptance.
+
+| Screen family               | Corrections reviewed                                                                                                                   |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Welcome / empty Home        | Large mascot panel, stronger tagline, bottom sign-in, focused empty-state card and writing prompts.                                    |
+| Home (light/dark)           | Avatar/greeting/search header, journal hero, paired context panels, horizontal drafts, date-tile entry cards.                          |
+| History / filters           | Search pill, horizontal filter controls, Timeline/company/project grouping, inline filter choices and fixed apply action.              |
+| Companies / company detail  | Featured current-employer panel, previous-company cards, local Add Company actions, summary panel and project cards.                   |
+| Company/project create/edit | Open forms, paired dates where space permits, fixed Save actions; calendar and unsaved-change behavior retained.                       |
+| Project detail              | Status/company context, larger summary, full-width archive action and entry cards.                                                     |
+| Entry steps / evidence      | Visible progress rails, paired fields, project chips, impact tiles, evidence/add tiles, readiness checklist and fixed step actions.    |
+| Entry detail / completion   | Full-width contextual header, grouped reading sections, bottom edit/delete; larger celebration, entry summary and bottom next actions. |
+| Save failure / sheets       | Existing recovery semantics, compact mascot/message row and full-width recovery actions.                                               |
+| Settings / Trash / Export   | Grouped account/preferences/data/security, retention banner and recovery cards, CSV summary and fixed export.                          |
+| Tab bar                     | Existing four labeled tabs and local creation rules retained; no competing Add Entry action on Companies or Settings.                  |
+
+Found and fixed a concrete styling issue: this repository overrides Tailwind's spacing scale, so several ordinary dimension classes were silently absent. Corrected rail heights, avatar size, input minimum heights, tile widths, and action heights without changing token files. Fixed caller gap overrides and narrow-screen completion-label wrapping. Draft-save exits still flush the existing queue; destructive discard remains confirmed.
+
+**Review method:** Actual rendered component trees and compiled NativeWind styles are exported using synthetic fixtures into ignored `.expo/design-review/`, then captured as an offline HTML flex-layout approximation. Review covers light/dark themes and 320/390-point widths. This is not Android screenshot verification. The repository instructions prohibit agent-run Metro/Android manual checks; physical-phone acceptance is still pending.
+
+**Verification:** All 319 tests across 34 suites passed, including new footer-placement, callback freshness, and enlarged-text cases. `npm run check`, `npm run export:android`, and Git whitespace checks passed. Generated 84 offline captures covering 21 screen/state fixtures at two widths in both themes; inspected composition and corrected issues across successive passes. Horizontal-overflow reports contain only the intentionally scrolling Home draft carousel. Shared palette/theme/token files, mascot assets, native dependencies, and Convex files have no changes. Nothing was committed or pushed for this redesign.
+
+**Phone checks remaining:** Compare each screen with its updated reference; check safe areas, final rows above tabs, all three form footers with keyboard open, long text and enlarged fonts, date picker/clear behavior, rapid step changes, filter/leave sheets, image preview/removal, completion, and both themes. Use `npm run start:dev` with the installed development build. No native dependency or backend deployment changes are required.
+
+#### Initial pass (superseded by the correction above)
+
+Implemented the layout pass from [the updated screen references](designs/updated-design-screens/). The changes cover first use, the four tabs, company and project screens, the journal editor and detail, save failure and completion, evidence, Trash, and Export. The app uses its existing theme tokens, fonts, and mascot artwork. It displays real counts and supported controls.
+
+Verified with all 316 tests across 34 suites and an Android bundle export. The previously reported History filter test passed in the full run.
+
+Phone review pending. Check both themes, enlarged system text, and small screens. In particular, verify paired date fields, keyboard reachability on all three entry steps, filter and leave-warning sheets, the completion screen, and that the tab bar and bottom actions leave the last row visible. Use `npm run start:dev` for signed-in flows or `npm run start:go` for the unauthenticated preview.
 
 ### 2026-12-01: Home/History duplicate headers and actions
 

@@ -24,7 +24,7 @@ export function ProjectStatusSelector({
   ];
   return (
     <View
-      className="flex-row flex-wrap gap-2"
+      className="flex-row flex-wrap gap-2 rounded-card border border-border bg-elevated p-2"
       accessibilityRole="radiogroup"
       accessibilityLabel={
         includeAll ? 'Filter projects by status' : 'Project status'
@@ -39,7 +39,7 @@ export function ProjectStatusSelector({
           accessibilityState={{ checked: value === option.value, disabled }}
           disabled={disabled}
           onPress={() => onChange(option.value)}
-          className={`control-base flex-1 ${value === option.value ? 'control-primary' : 'control-secondary'} ${disabled ? 'opacity-50' : ''}`}
+          className={`control-base grow ${value === option.value ? 'control-primary' : 'control-secondary'} ${disabled ? 'opacity-50' : ''}`}
         >
           <Typography
             variant="label"

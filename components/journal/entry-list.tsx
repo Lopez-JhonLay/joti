@@ -1,13 +1,10 @@
-import { Pressable, View } from 'react-native';
-import { router } from 'expo-router';
+import { View } from 'react-native';
 import { usePaginatedQuery } from 'convex/react';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
-import { AnimatedIcon } from '@/components/ui/animated-icon';
 import { Button } from '@/components/ui/button';
 import { Feedback } from '@/components/ui/feedback';
-import { Typography } from '@/components/ui/typography';
-import { ROW_INSET_STYLE } from '@/components/ui/layout';
+import { JournalRow } from './journal-row';
 export function EntryList({
   draftsOnly = false,
   projectId,
@@ -23,7 +20,7 @@ export function EntryList({
     { initialNumItems: 5 },
   );
   return (
-    <>
+    <View className="gap-3">
       {status === 'LoadingFirstPage' ? (
         <Feedback loading message="Loading entries…" />
       ) : results.length === 0 ? (
@@ -38,35 +35,7 @@ export function EntryList({
         />
       ) : (
         results.map((entry) => (
-          <Pressable
-            key={entry._id}
-            style={ROW_INSET_STYLE}
-            accessibilityRole="button"
-            accessibilityLabel={`${entry.task || 'Untitled draft'}, ${entry.status}`}
-            onPress={() =>
-              router.push(
-                entry.status === 'draft'
-                  ? `/entry/${entry._id}/edit`
-                  : `/entry/${entry._id}`,
-              )
-            }
-            className="min-h-touch flex-row items-center gap-3 border-b border-border py-4 active:bg-elevated"
-          >
-            {({ pressed }) => (
-              <>
-                <View className="flex-1 gap-1">
-                  <Typography variant="label">
-                    {entry.task || 'Untitled draft'}
-                  </Typography>
-                  <Typography variant="caption">
-                    {entry.date || 'No work date'} ·{' '}
-                    {entry.status === 'draft' ? 'Draft' : 'Completed'}
-                  </Typography>
-                </View>
-                <AnimatedIcon name="chevron-right" active={pressed} />
-              </>
-            )}
-          </Pressable>
+          <JournalRow key={entry._id} entry={entry} showContext={false} />
         ))
       )}
       {status === 'CanLoadMore' && (
@@ -80,6 +49,6 @@ export function EntryList({
       {status === 'LoadingMore' && (
         <Feedback loading message="Loading more entries…" />
       )}
-    </>
+    </View>
   );
 }
